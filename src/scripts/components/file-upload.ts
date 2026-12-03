@@ -1,177 +1,145 @@
 const DEFAULT_MAX_SIZE = 10 * 1024 * 1024;
-
 function formatFileSize(size: number): string {
-  if (size < 1024) {
-    return `${size} Б`;
-  }
-
-  if (size < 1024 * 1024) {
-    return `${Math.round(size / 1024)} КБ`;
-  }
-
+  if (size < 1024) return `${size} Б`;
+  if (size < 1024 * 1024) return `${Math.round(size / 1024)} КБ`;
   return `${(size / (1024 * 1024)).toFixed(1)} МБ`;
 }
-
-function getFileExtension(fileName: string): string {
-  const parts = fileName.toLowerCase().split('.');
-
-  if (parts.length < 2) {
-    return '';
-  }
-
-  return `.${parts.at(-1)}`;
-}
-
 function isFileAccepted(file: File, accept: string): boolean {
-  if (!accept) {
-    return true;
-  }
-
-  const acceptedValues = accept
+  const rules = accept
+    .toLowerCase()
     .split(',')
-    .map((value) => value.trim().toLowerCase())
+    .map((item) => item.trim())
     .filter(Boolean);
-
-  const extension = getFileExtension(file.name);
-  const fileType = file.type.toLowerCase();
-
-  return acceptedValues.some((value) => {
-    if (value.startsWith('.')) {
-      return value === extension;
-    }
-
-    if (value.endsWith('/*')) {
-      return fileType.startsWith(value.slice(0, -1));
-    }
-
-    return value === fileType;
-  });
+  const name = file.name.toLowerCase();
+  const type = file.type.toLowerCase();
+  return (
+    rules.length === 0 ||
+    rules.some((rule) =>
+      rule.startsWith('.')
+        ? name.endsWith(rule)
+        : rule.endsWith('/*')
+          ? type.startsWith(rule.slice(0, -1))
+          : type === rule,
+    )
+  );
 }
-
-function setInputFile(input: HTMLInputElement, file: File): void {
-  try {
-    const dataTransfer = new DataTransfer();
-
-    dataTransfer.items.add(file);
-    input.files = dataTransfer.files;
-  } catch {
-    /*
-     * Некоторые браузеры запрещают программно менять input.files.
-     * В таком случае файл всё равно остаётся отображённым в компоненте.
-     */
-  }
-}
-
-function renderFile(root: HTMLElement, input: HTMLInputElement, file: File): void {
-  const list = root.querySelector<HTMLElement>('[data-file-list]');
-
-  if (!list) {
-    return;
-  }
-
-  list.innerHTML = '';
-
-  const fileElement = document.createElement('div');
-  fileElement.className = 'file-upload__file';
-
-  const nameElement = document.createElement('span');
-  nameElement.className = 'file-upload__file-name';
-  nameElement.textContent = file.name;
-  nameElement.title = file.name;
-
-  const sizeElement = document.createElement('span');
-  sizeElement.className = 'file-upload__file-size';
-  sizeElement.textContent = formatFileSize(file.size);
-
-  const removeButton = document.createElement('button');
-  removeButton.className = 'file-upload__remove';
-  removeButton.type = 'button';
-  removeButton.textContent = 'Удалить';
-
-  removeButton.addEventListener('click', () => {
-    input.value = '';
-    list.innerHTML = '';
-    root.classList.remove('has-file');
-  });
-
-  fileElement.append(nameElement, sizeElement, removeButton);
-  list.append(fileElement);
-
-  root.classList.add('has-file');
-}
-
-function showError(root: HTMLElement, message: string): void {
-  const errorElement = root.querySelector<HTMLElement>('[data-file-error]');
-
-  if (errorElement) {
-    errorElement.textContent = message;
-  }
-
-  root.classList.toggle('is-invalid', Boolean(message));
-}
-
-function handleFile(root: HTMLElement, input: HTMLInputElement, file: File | undefined): void {
-  const maxSize = Number(root.dataset.maxSize) || DEFAULT_MAX_SIZE;
-  const accept = input.getAttribute('accept') ?? '';
-
-  root.classList.remove('has-file');
-  showError(root, '');
-
-  if (!file) {
-    return;
-  }
-
-  if (!isFileAccepted(file, accept)) {
-    input.value = '';
-    showError(root, 'Формат файла не поддерживается.');
-    return;
-  }
-
-  if (file.size > maxSize) {
-    input.value = '';
-    showError(root, `Файл слишком большой. Максимальный размер: ${formatFileSize(maxSize)}.`);
-    return;
-  }
-
-  setInputFile(input, file);
-  renderFile(root, input, file);
-}
-
 export function initFileUploads(): void {
-  const roots = document.querySelectorAll<HTMLElement>('[data-file-upload]');
-
-  roots.forEach((root) => {
+  document.querySelectorAll<HTMLElement>('[data-file-upload]').forEach((root) => {
+    if (root.dataset.uploadInitialized === 'true') return;
     const input = root.querySelector<HTMLInputElement>('.file-upload__input');
-
     const dropzone = root.querySelector<HTMLElement>('.file-upload__dropzone');
-
-    if (!input || !dropzone) {
-      return;
-    }
-
-    input.addEventListener('change', () => {
-      handleFile(root, input, input.files?.[0]);
-    });
-
-    ['dragenter', 'dragover'].forEach((eventName) => {
-      dropzone.addEventListener(eventName, (event) => {
-        event.preventDefault();
-        root.classList.add('is-dragover');
+    const list = root.querySelector<HTMLElement>('[data-file-list]');
+    const error = root.querySelector<HTMLElement>('[data-file-error]');
+    if (!input || !dropzone || !list) return;
+    root.dataset.uploadInitialized = 'true';
+    if (error) error.setAttribute('aria-live', 'polite');
+    const notify = (): void => {
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+    const clear = (): void => {
+      input.value = '';
+      input.setCustomValidity('');
+      input.removeAttribute('aria-invalid');
+      list.replaceChildren();
+      root.classList.remove('has-file', 'is-invalid', 'is-dragover');
+      if (error) error.textContent = '';
+    };
+    const fail = (message: string): void => {
+      clear();
+      input.setCustomValidity(message);
+      input.setAttribute('aria-invalid', 'true');
+      root.classList.add('is-invalid');
+      if (error) error.textContent = message;
+      notify();
+    };
+    const handle = (file: File | undefined, dropped = false): void => {
+      list.replaceChildren();
+      root.classList.remove('has-file', 'is-invalid');
+      input.setCustomValidity('');
+      input.removeAttribute('aria-invalid');
+      if (error) error.textContent = '';
+      if (!file) {
+        clear();
+        notify();
+        return;
+      }
+      const configured = Number(root.dataset.maxSize);
+      const limit = Number.isFinite(configured) && configured > 0 ? configured : DEFAULT_MAX_SIZE;
+      if (!isFileAccepted(file, input.accept)) {
+        fail('Формат файла не поддерживается.');
+        return;
+      }
+      if (file.size === 0) {
+        fail('Файл пуст. Выберите другой файл.');
+        return;
+      }
+      if (file.size > limit) {
+        fail(`Файл слишком большой. Максимальный размер: ${formatFileSize(limit)}.`);
+        return;
+      }
+      if (dropped) {
+        try {
+          const transfer = new DataTransfer();
+          transfer.items.add(file);
+          input.files = transfer.files;
+          if (input.files?.[0]?.name !== file.name || input.files?.[0]?.size !== file.size)
+            throw new Error();
+        } catch {
+          fail('Не удалось прикрепить файл. Выберите его кнопкой загрузки.');
+          return;
+        }
+      }
+      const row = document.createElement('div');
+      row.className = 'file-upload__file';
+      const name = document.createElement('span');
+      name.className = 'file-upload__file-name';
+      name.textContent = file.name;
+      name.title = file.name;
+      const size = document.createElement('span');
+      size.className = 'file-upload__file-size';
+      size.textContent = formatFileSize(file.size);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'file-upload__remove';
+      remove.textContent = 'Удалить';
+      remove.setAttribute('aria-label', `Удалить файл ${file.name}`);
+      remove.addEventListener('click', () => {
+        clear();
+        notify();
+        input.focus();
       });
+      row.append(name, size, remove);
+      list.append(row);
+      root.classList.add('has-file');
+      notify();
+    };
+    input.addEventListener('change', () => handle(input.files?.[0]));
+    input.form?.addEventListener('reset', () => {
+      clear();
     });
-
-    ['dragleave', 'drop'].forEach((eventName) => {
-      dropzone.addEventListener(eventName, (event) => {
-        event.preventDefault();
-        root.classList.remove('is-dragover');
-      });
+    let dragDepth = 0;
+    dropzone.addEventListener('dragenter', (event) => {
+      event.preventDefault();
+      dragDepth += 1;
+      root.classList.add('is-dragover');
     });
-
+    dropzone.addEventListener('dragover', (event) => {
+      event.preventDefault();
+    });
+    dropzone.addEventListener('dragleave', (event) => {
+      event.preventDefault();
+      dragDepth = Math.max(0, dragDepth - 1);
+      if (!dragDepth) root.classList.remove('is-dragover');
+    });
     dropzone.addEventListener('drop', (event) => {
-      const dragEvent = event as DragEvent;
-      const file = dragEvent.dataTransfer?.files?.[0];
-
-      handleFile(root, input, file);
+      event.preventDefault();
+      dragDepth = 0;
+      root.classList.remove('is-dragover');
+      if ((event.dataTransfer?.files.length ?? 0) > 1) {
+        fail('Прикрепите один файл.');
+        return;
+      }
+      handle(event.dataTransfer?.files[0], true);
     });
   });
 }

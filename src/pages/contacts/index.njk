@@ -3,11 +3,38 @@
   <article class='container content-page'>
     <nav aria-label='Хлебные крошки'>
       <a href='/'>Главная</a>
-      / Контакты
+      /
+      <span aria-current='page'>Контакты</span>
     </nav>
     <h1>Контакты</h1>
-    <div class='content-page__grid'>
-      <section class='content-page__card'>
+    <div data-content-tabs>
+      <div class='content-tabs' role='tablist' aria-label='Подразделения'>
+        <button
+          id='contacts-sales-tab'
+          type='button'
+          role='tab'
+          aria-selected='true'
+          aria-controls='contacts-sales'
+        >
+          Отдел продаж
+        </button>
+        <button
+          id='contacts-plant-tab'
+          type='button'
+          role='tab'
+          aria-selected='false'
+          aria-controls='contacts-plant'
+        >
+          Завод
+        </button>
+      </div>
+      <section
+        id='contacts-sales'
+        class='content-page__card'
+        role='tabpanel'
+        aria-labelledby='contacts-sales-tab'
+        tabindex='0'
+      >
         <h2>Отдел продаж</h2>
         <a href='tel:+78312115511'>+7 831 211-55-11</a>
         <a href='mailto:sales@redanchor.ru'>sales@redanchor.ru</a>
@@ -15,7 +42,13 @@
           Перезвоните мне
         </button>
       </section>
-      <section class='content-page__card'>
+      <section
+        id='contacts-plant'
+        class='content-page__card'
+        role='tabpanel'
+        aria-labelledby='contacts-plant-tab'
+        tabindex='0'
+      >
         <h2>Завод</h2>
         <address>
           Россия, Нижний Новгород,
@@ -23,6 +56,13 @@
           Московское шоссе, 120
         </address>
         <p>Перед посещением уточните время и порядок доступа.</p>
+        <a
+          href='https://yandex.ru/maps/?text=Нижний%20Новгород%2C%20Московское%20шоссе%2C%20120'
+          target='_blank'
+          rel='noopener noreferrer'
+        >
+          Открыть адрес на карте ↗
+        </a>
       </section>
     </div>
     <button

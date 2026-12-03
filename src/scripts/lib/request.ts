@@ -19,8 +19,14 @@ export async function sendRequest(
     throw new Error('Отправка не подключена. Свяжитесь с нами по телефону или электронной почте.');
   }
   const url = new URL(endpoint, location.origin);
-  if (url.origin !== location.origin)
+  if (
+    url.origin !== location.origin ||
+    !['http:', 'https:'].includes(url.protocol) ||
+    url.username ||
+    url.password
+  ) {
     throw new Error('Для отправки нужен обработчик на домене сайта.');
+  }
   const controller = new AbortController();
   const timeout = window.setTimeout(() => controller.abort(), 15000);
   try {
@@ -32,8 +38,18 @@ export async function sendRequest(
       signal: controller.signal,
       headers: { Accept: 'application/json', ...(csrf ? { 'X-CSRF-Token': csrf } : {}) },
     });
-    if (!response.ok) throw new Error('Не удалось отправить заявку. Повторите попытку позже.');
-    const result: unknown = await response.json();
+    if (response.status === 413)
+      throw new Error('Вложения слишком большие. Уменьшите размер файлов.');
+    if (response.status === 429)
+      throw new Error('Слишком много попыток. Подождите и повторите отправку.');
+    if (!response.ok)
+      throw new Error('Не удалось отправить заявку. Повторите попытку позже.', { cause: error });
+    let result: unknown;
+    try {
+      result = await response.json();
+    } catch {
+      throw new Error('Сервер вернул некорректный ответ. Свяжитесь с нами напрямую.');
+    }
     if (
       !result ||
       typeof result !== 'object' ||
@@ -41,9 +57,17 @@ export async function sendRequest(
       typeof result.requestId !== 'string' ||
       !result.requestId.trim()
     ) {
-      throw new Error('Сервер не подтвердил получение заявки. Свяжитесь с нами напрямую.');
+      throw new Error('Сервер не подтвердил получение заявки. Свяжитесь с нами напрямую.', {
+        cause: error,
+      });
     }
-    return { requestId: result.requestId };
+    return { requestId: result.requestId.trim() };
+  } catch (error) {
+    if (controller.signal.aborted)
+      throw new Error('Время ожидания истекло. Проверьте связь и повторите попытку.');
+    if (error instanceof TypeError)
+      throw new Error('Нет соединения с сервером. Проверьте интернет и повторите попытку.');
+    throw error;
   } finally {
     window.clearTimeout(timeout);
   }

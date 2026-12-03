@@ -25,10 +25,12 @@ export function initNavigation(): void {
   desktop.addEventListener('change', update);
   header.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') {
-      details
-        .find((item) => item.open)
-        ?.querySelector('summary')
-        ?.focus();
+      const opened = details.find((item) => item.open);
+      details.forEach((item) => {
+        item.open = false;
+      });
+      opened?.querySelector('summary')?.focus();
+      update();
     }
     if (event.key !== 'Tab' || !header.classList.contains('is-menu-open')) return;
     const controls = [
