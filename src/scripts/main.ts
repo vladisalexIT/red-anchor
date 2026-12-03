@@ -1,4 +1,8 @@
-import '../styles/main.scss';
+import { initSiteSearch } from './components/site-search';
+import { initContentTabs } from './components/content-tabs';
+import { initNavigation } from './components/navigation';
+import { initQuestionDialog } from './components/question-dialog';
+import { initFormValidation } from './components/form-validation';
 
 import { initPageLayout } from './components/page-layout';
 import { initFileUploads } from './components/file-upload';
@@ -14,6 +18,8 @@ import { initCallbackDialogs } from './components/callback-dialog';
 import { initHomeCatalog } from './components/home-catalog';
 
 function initApp(): void {
+  initSiteSearch();
+  initContentTabs();
   initPageLayout();
   initMobileMenu();
   initFileUploads();
@@ -26,6 +32,9 @@ function initApp(): void {
   initDocumentLists();
   initCallbackDialogs();
   initHomeCatalog();
+  initNavigation();
+  initQuestionDialog();
+  initFormValidation();
 }
 
 if (document.readyState === 'loading') {

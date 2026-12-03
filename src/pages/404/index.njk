@@ -1,0 +1,13 @@
+{% extends "templates/layouts/base.njk" %}
+{% block content %}
+  <article class='container content-page'>
+    <p>Ошибка 404</p>
+    <h1>Страница не найдена</h1>
+    <p>Проверьте адрес или воспользуйтесь поиском по сайту.</p>
+    <div class='content-page__grid'>
+      <a class='content-page__card' href='/'>На главную →</a>
+      <a class='content-page__card' href='/catalog/'>В каталог →</a>
+      <a class='content-page__card' href='/search/'>Поиск по сайту →</a>
+    </div>
+  </article>
+{% endblock %}
