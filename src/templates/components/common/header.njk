@@ -3,8 +3,9 @@
 <header class='site-header' data-header>
   <div class='site-header__top'>
     <div class='container site-header__top-inner'>
-      <a class='site-header__sitemap' href='/search/'>Поиск</a>
-      <a class='site-header__sitemap' href='/sitemap/'>Карта сайта</a>
+      <div class='site-header__sitemap-group'>
+        <a class='site-header__sitemap' href='/sitemap/'>Карта сайта</a>
+      </div>
 
       <nav class='site-header__primary' aria-label='Основная навигация'>
         <ul class='site-header__top-navigation'>
@@ -12,104 +13,63 @@
             <details class='site-header__dropdown' data-header-details>
               <summary>Отрасли</summary>
               <ul class='site-header__dropdown-menu'>
-                <li>
-                  <a href='/industries/'>Все отрасли</a>
-                </li>
-                <li>
-                  <a href='/industries/#shipbuilding'>Судостроение</a>
-                </li>
-                <li>
-                  <a href='/industries/#mining'>Горная промышленность</a>
-                </li>
+                <li><a href='/industries/'>Все отрасли</a></li>
+                <li><a href='/industries/#shipbuilding'>Судостроение</a></li>
+                <li><a href='/industries/#mining'>Горная промышленность</a></li>
               </ul>
             </details>
           </li>
-
           <li>
             <details class='site-header__dropdown' data-header-details>
               <summary>Завод</summary>
               <ul class='site-header__dropdown-menu'>
-                <li>
-                  <a href='/plant/'>О заводе</a>
-                </li>
-                <li>
-                  <a href='/history/'>История</a>
-                </li>
-                <li>
-                  <a href='/certificates/'>Сертификаты</a>
-                </li>
-                <li>
-                  <a href='/news/'>Новости</a>
-                </li>
+                <li><a href='/plant/'>О заводе</a></li>
+                <li><a href='/history/'>История</a></li>
+                <li><a href='/certificates/'>Сертификаты</a></li>
+                <li><a href='/news/'>Новости</a></li>
               </ul>
             </details>
           </li>
-
           <li>
             <details class='site-header__dropdown' data-header-details>
               <summary>Производство</summary>
               <ul class='site-header__dropdown-menu'>
-                <li>
-                  <a href='/production/'>О производстве</a>
-                </li>
-                <li>
-                  <a href='/laboratory/'>Лаборатория контроля качества</a>
-                </li>
-                <li>
-                  <a href='/technology/'>Технологический цикл</a>
-                </li>
+                <li><a href='/production/'>О производстве</a></li>
+                <li><a href='/laboratory/'>Лаборатория контроля качества</a></li>
+                <li><a href='/technology/'>Технологический цикл</a></li>
               </ul>
             </details>
           </li>
-
           <li>
             <details class='site-header__dropdown' data-header-details>
               <summary>Услуги</summary>
               <ul class='site-header__dropdown-menu'>
-                <li>
-                  <a href='/services/'>Услуги</a>
-                </li>
-                <li>
-                  <a href='/request/'>Несерийная продукция</a>
-                </li>
+                <li><a href='/services/'>Услуги</a></li>
+                <li><a href='/request/'>Несерийная продукция</a></li>
               </ul>
             </details>
           </li>
-
           <li class='site-header__top-item--wide'>
             <a href='/purchases/'>Закупки</a>
           </li>
-
           <li class='site-header__top-item--wide'>
             <details class='site-header__dropdown' data-header-details>
               <summary>Карьера</summary>
               <ul class='site-header__dropdown-menu'>
-                <li>
-                  <a href='/career/'>Работа у нас</a>
-                </li>
-                <li>
-                  <a href='/vacancies/'>Вакансии</a>
-                </li>
+                <li><a href='/career/'>Работа у нас</a></li>
+                <li><a href='/vacancies/'>Вакансии</a></li>
               </ul>
             </details>
           </li>
-
           <li>
             <a href='/contacts/'>Контакты</a>
           </li>
-
           <li class='site-header__top-item--compact'>
             <details class='site-header__more' data-header-details>
               <summary>Ещё</summary>
-
               <ul class='site-header__more-menu'>
-                <li>
-                  <a href='/purchases/'>Закупки</a>
-                </li>
-
-                <li>
-                  <a href='/career/'>Карьера</a>
-                </li>
+                <li><a href='/purchases/'>Закупки</a></li>
+                <li><a href='/career/'>Карьера</a></li>
               </ul>
             </details>
           </li>
@@ -118,17 +78,11 @@
 
       <div class='site-header__contacts'>
         <a href='mailto:sales@redanchor.ru'>sales@redanchor.ru</a>
-
         <a href='tel:+78312115511'>+7 831 211-55-11</a>
-
-        <button
-          class='site-header__callback'
-          type='button'
-          aria-controls='callback-dialog'
-          data-callback-open
-        >
+        <button class='site-header__callback' type='button' aria-controls='callback-dialog' data-callback-open>
           Перезвоните мне
         </button>
+        <div class='site-header__lang'>Ru <span class="site-header__chevron"></span></div>
       </div>
     </div>
   </div>
@@ -143,13 +97,29 @@
       {% endif %}
       aria-label='{{ site.name }} — главная'
     >
-      <img src='/src/assets/images/logo.svg' width='154' height='48' alt='' />
+      <img src='{% if isHome %}/src/assets/images/logo-light.svg{% else %}/src/assets/images/logo.svg{% endif %}' width='154' height='48' alt='' />
     </a>
+
+    <div class='site-header__mobile-utility'>
+      <a href='mailto:sales@redanchor.ru' aria-label='Написать нам'>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M22 6L12 13L2 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <a href='tel:+78312115511' aria-label='Позвонить'>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none"><path d="M22 16.92V19.92C22.0011 20.1985 21.9441 20.4742 21.8325 20.7293C21.7209 20.9845 21.5573 21.2136 21.3521 21.4019C21.1469 21.5901 20.9046 21.7335 20.6407 21.8227C20.3769 21.9119 20.0974 21.9451 19.82 21.92C16.7428 21.5856 13.787 20.5341 11.19 18.85C8.77382 17.3147 6.72533 15.2662 5.18999 12.85C3.49997 10.2412 2.44824 7.27099 2.11999 4.18C2.09501 3.90347 2.12787 3.62476 2.21649 3.36162C2.30512 3.09849 2.44756 2.85669 2.63476 2.65162C2.82196 2.44655 3.0498 2.28271 3.30379 2.17052C3.55777 2.05833 3.83233 2.00026 4.10999 2H7.10999C7.59531 1.99522 8.06579 2.16708 8.43376 2.48353C8.80173 2.79999 9.04207 3.23945 9.10999 3.72C9.23662 4.68007 9.47145 5.62273 9.80999 6.53C9.94454 6.88792 9.97366 7.27691 9.8939 7.65088C9.81415 8.02485 9.62886 8.36811 9.35999 8.64L8.08999 9.91C9.51355 12.4135 11.5865 14.4864 14.09 15.91L15.36 14.64C15.6319 14.3711 15.9751 14.1858 16.3491 14.1061C16.7231 14.0263 17.1121 14.0555 17.47 14.19C18.3773 14.5285 19.3199 14.7634 20.28 14.89C20.7658 14.9585 21.2094 15.2032 21.5265 15.5775C21.8437 15.9518 22.0122 16.4296 22 16.92Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </a>
+      <div class='site-header__lang'>Ru <span class="site-header__chevron"></span></div>
+    </div>
 
     <nav class='site-header__actions' aria-label='Навигация по продукции'>
       <details class='site-header__catalog' data-header-details>
-        <summary class='site-header__action site-header__action--catalog'>Продукция</summary>
-
+        <summary class='site-header__action site-header__action--catalog'>
+          <svg class='site-header__icon' width='24' height='24' viewBox='0 0 24 24' fill='none'>
+            <path d='M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+            <path d='M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+          </svg>
+          <span>Продукция</span>
+          <span class="site-header__chevron"></span>
+        </summary>
         <div class='site-header__catalog-content'>
           <div class='site-header__catalog-scroll'>{{ productNavigation("header", false) }}</div>
         </div>
@@ -157,34 +127,36 @@
 
       <form class='site-header__search' action='/catalog/' method='get' role='search'>
         <label class='visually-hidden' for='site-search'>Поиск по каталогу</label>
-
-        <input
-          id='site-search'
-          name='q'
-          type='search'
-          placeholder='Поиск по каталогу'
-          autocomplete='off'
-        />
-
-        <button type='submit'>Найти</button>
+        <input id='site-search' name='q' type='search' placeholder='Поиск по каталогу' autocomplete='off' />
+        <button type='submit' aria-label='Найти'>
+          <svg width='24' height='24' viewBox='0 0 24 24' fill='none'>
+            <path d='M11 19C15.4183 19 19 15.4183 19 11C19 6.58172 15.4183 3 11 3C6.58172 3 3 6.58172 3 11C3 15.4183 6.58172 19 11 19Z' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/>
+            <path d='M21 21L16.65 16.65' stroke='currentColor' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/>
+          </svg>
+        </button>
       </form>
 
-      <a class='site-header__action' href='/buyers/'>Покупателю</a>
+      <a class='site-header__action' href='/buyers/'>
+        <svg class='site-header__icon' width='24' height='24' viewBox='0 0 24 24' fill='none'>
+          <path d='M20 21V19C20 17.9391 19.5786 16.9217 18.8284 16.1716C18.0783 15.4214 17.0609 15 16 15H8C6.93913 15 5.92172 15.4214 5.17157 16.1716C4.42143 16.9217 4 17.9391 4 19V21' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+          <path d='M12 11C14.2091 11 16 9.20914 16 7C16 4.79086 14.2091 3 12 3C9.79086 3 8 4.79086 8 7C8 9.20914 9.79086 11 12 11Z' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+        </svg>
+        <span>Покупателю</span>
+        <span class="site-header__chevron"></span>
+      </a>
 
       <a class='site-header__action site-header__order' href='/order/'>
-        Ваш заказ
+        <svg class='site-header__icon' width='24' height='24' viewBox='0 0 24 24' fill='none'>
+          <path d='M9 22C9.55228 22 10 21.5523 10 21C10 20.4477 9.55228 20 9 20C8.44772 20 8 20.4477 8 21C8 21.5523 8.44772 22 9 22Z' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+          <path d='M20 22C20.5523 22 21 21.5523 21 21C21 20.4477 20.5523 20 20 20C19.4477 20 19 20.4477 19 21C19 21.5523 19.4477 22 20 22Z' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+          <path d='M1 1H5L7.68 14.39C7.77144 14.8504 8.02191 15.264 8.38755 15.5583C8.75318 15.8526 9.2107 16.009 9.68 16H19.4C19.8693 16.009 20.3268 15.8526 20.6925 15.5583C21.0581 15.264 21.3086 14.8504 21.4 14.39L23 6H6' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/>
+        </svg>
+        <span class="site-header__order-text">Ваш заказ</span>
         <span class='site-header__count' data-order-count>0</span>
       </a>
     </nav>
 
-    <button
-      class='site-header__menu-button'
-      type='button'
-      aria-label='Открыть меню'
-      aria-expanded='false'
-      aria-controls='site-mobile-menu'
-      data-menu-toggle
-    >
+    <button class='site-header__menu-button' type='button' aria-label='Открыть меню' aria-expanded='false' aria-controls='site-mobile-menu' data-menu-toggle>
       <span class='site-header__menu-icon' aria-hidden='true'></span>
     </button>
   </div>
@@ -193,61 +165,31 @@
     <div class='container site-header__mobile-inner'>
       <form class='site-header__mobile-search' action='/catalog/' method='get' role='search'>
         <label class='visually-hidden' for='site-mobile-search'>Поиск по каталогу</label>
-
-        <input
-          id='site-mobile-search'
-          name='q'
-          type='search'
-          placeholder='Поиск по каталогу'
-          autocomplete='off'
-        />
-
+        <input id='site-mobile-search' name='q' type='search' placeholder='Поиск по каталогу' autocomplete='off' />
         <button type='submit'>Найти</button>
       </form>
-
       <nav class='site-header__mobile-navigation' aria-label='Мобильная навигация'>
         <details class='site-header__mobile-catalog' data-header-details>
           <summary>Продукция</summary>
-
           <div class='site-header__mobile-submenu'>{{ productNavigation("mobile", false) }}</div>
         </details>
-
         <a class='site-header__mobile-link' href='/buyers/'>Покупателю</a>
-
         <a class='site-header__mobile-link' href='/order/'>
           <span>Ваш заказ</span>
-
           <span class='site-header__mobile-count' data-order-count>0</span>
         </a>
-
         <a class='site-header__mobile-link' href='/industries/'>Отрасли</a>
-
         <a class='site-header__mobile-link' href='/plant/'>Завод</a>
-
         <a class='site-header__mobile-link' href='/production/'>Производство</a>
-
         <a class='site-header__mobile-link' href='/services/'>Услуги</a>
-
         <a class='site-header__mobile-link' href='/purchases/'>Закупки</a>
-
         <a class='site-header__mobile-link' href='/career/'>Карьера</a>
-
         <a class='site-header__mobile-link' href='/contacts/'>Контакты</a>
       </nav>
-
       <div class='site-header__mobile-contacts'>
         <a href='mailto:sales@redanchor.ru'>sales@redanchor.ru</a>
-
         <a href='tel:+78312115511'>+7 831 211-55-11</a>
-
-        <button
-          class='site-header__callback'
-          type='button'
-          aria-controls='callback-dialog'
-          data-callback-open
-        >
-          Перезвоните мне
-        </button>
+        <button class='site-header__callback' type='button' aria-controls='callback-dialog' data-callback-open>Перезвоните мне</button>
       </div>
     </div>
   </div>

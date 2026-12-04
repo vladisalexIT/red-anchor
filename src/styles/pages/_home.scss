@@ -1,3 +1,5 @@
+@use '../abstracts' as *;
+
 .home-scene {
   --home-right-cover-progress: 0;
   --home-header-height: 136px;
@@ -638,3 +640,7 @@
   background-color: var(--color-accent);
   border-color: var(--color-accent);
 }
+
+
+
+
