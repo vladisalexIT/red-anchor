@@ -562,3 +562,30 @@
     transition: none;
   }
 }
+
+
+
+.home-hero__chain,
+.home-hero__scene-shadow,
+.home-hero__scene-cover {
+  will-change: transform, opacity;
+}
+
+.home-hero__chain {
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+}
+
+.home-hero__scene-cover {
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero__chain,
+  .home-hero__scene-shadow,
+  .home-hero__scene-cover {
+    will-change: auto;
+  }
+}
+
+
