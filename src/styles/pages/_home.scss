@@ -164,7 +164,7 @@
   font-family: var(--font-family-heading);
   font-size: 90px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 0.95;
   letter-spacing: 0.03em;
   text-transform: uppercase;
   text-wrap: initial;
@@ -181,7 +181,7 @@
   flex-direction: column;
   align-items: flex-end;
   justify-content: space-between;
-  padding-block: clamp(32px, 5svh, 64px) clamp(24px, 4svh, 48px);
+  padding-block: clamp(40px, 8svh, 100px) clamp(32px, 5svh, 60px);
   color: var(--color-white);
 }
 
