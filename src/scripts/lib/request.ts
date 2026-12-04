@@ -43,7 +43,7 @@ export async function sendRequest(
     if (response.status === 429)
       throw new Error('Слишком много попыток. Подождите и повторите отправку.');
     if (!response.ok)
-      throw new Error('Не удалось отправить заявку. Повторите попытку позже.', { cause: error });
+      throw new Error('Не удалось отправить заявку. Повторите попытку позже.', { cause: response });
     let result: unknown;
     try {
       result = await response.json();
@@ -58,15 +58,19 @@ export async function sendRequest(
       !result.requestId.trim()
     ) {
       throw new Error('Сервер не подтвердил получение заявки. Свяжитесь с нами напрямую.', {
-        cause: error,
+        cause: result,
       });
     }
     return { requestId: result.requestId.trim() };
   } catch (error) {
     if (controller.signal.aborted)
-      throw new Error('Время ожидания истекло. Проверьте связь и повторите попытку.');
+      throw new Error('Время ожидания истекло. Проверьте связь и повторите попытку.', {
+        cause: error,
+      });
     if (error instanceof TypeError)
-      throw new Error('Нет соединения с сервером. Проверьте интернет и повторите попытку.');
+      throw new Error('Нет соединения с сервером. Проверьте интернет и повторите попытку.', {
+        cause: error,
+      });
     throw error;
   } finally {
     window.clearTimeout(timeout);

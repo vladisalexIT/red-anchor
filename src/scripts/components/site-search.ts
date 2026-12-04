@@ -18,7 +18,11 @@ export function initSiteSearch(): void {
     const current = ++revision;
     const query = field.value.trim().slice(0, 160);
     const url = new URL(location.href);
-    query ? url.searchParams.set('q', query) : url.searchParams.delete('q');
+    if (query) {
+      url.searchParams.set('q', query);
+    } else {
+      url.searchParams.delete('q');
+    }
     history.replaceState(null, '', `${url.pathname}${url.search}`);
     results.replaceChildren();
     if (query.length < 2) {

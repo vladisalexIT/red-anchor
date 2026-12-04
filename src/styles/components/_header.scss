@@ -36,6 +36,7 @@
   summary,
   input {
     color: inherit;
+
     @include focus-ring;
   }
 

@@ -7,26 +7,14 @@ function initHomeHero() {
   const content = scene?.querySelector('.home-scene__content');
   const sequence = scene?.querySelector('[data-home-sequence]');
   const media = scene?.querySelector('.home-hero__media');
-  const fallbackImages = [
-    ...(scene?.querySelectorAll('img.home-hero__chain') ?? []),
-  ];
+  const fallbackImages = [...(scene?.querySelectorAll('img.home-hero__chain') ?? [])];
 
-  if (
-    !scene ||
-    !hero ||
-    !stage ||
-    !content ||
-    !sequence ||
-    !media ||
-    fallbackImages.length === 0
-  ) {
+  if (!scene || !hero || !stage || !content || !sequence || !media || fallbackImages.length === 0) {
     return;
   }
 
   const desktopQuery = window.matchMedia('(min-width: 1024px)');
-  const reducedMotionQuery = window.matchMedia(
-    '(prefers-reduced-motion: reduce)',
-  );
+  const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const FRAME_COUNT = 385;
   const FIRST_FRAME = 20;
@@ -35,7 +23,7 @@ function initHomeHero() {
   const HOLD_DISTANCE = 620;
   const SHADOW_DISTANCE = 1550;
   const COVER_DISTANCE = 2050;
-  const FRAME_STEP_HINT = 10;
+  const FRAME_LERP = 0.15;
 
   const PRELOAD_AHEAD = 14;
   const PRELOAD_BEHIND = 4;
@@ -71,10 +59,10 @@ function initHomeHero() {
   let frameStart = SHIFT_DISTANCE + HOLD_DISTANCE;
   let displayedFrame = 0;
   let requestedFrame = FIRST_FRAME;
+  let scrollFrame = FIRST_FRAME;
   let warningShown = false;
 
-  const getFrameUrl = (frameNumber) =>
-    `/images/home/hero/chain/${frameNumber}.webp`;
+  const getFrameUrl = (frameNumber) => `/images/home/hero/chain/${frameNumber}.webp`;
 
   const requestTick = () => {
     if (!enabled || animationId) {
@@ -98,35 +86,21 @@ function initHomeHero() {
     }
 
     const animationLength = Math.max(1, timelineEnd - frameStart);
-    const progress = clamp(
-      (distance - frameStart) / animationLength,
-      0,
-      1,
-    );
+    const progress = clamp((distance - frameStart) / animationLength, 0, 1);
 
-    return Math.round(
-      FIRST_FRAME + progress * (FRAME_COUNT - FIRST_FRAME),
-    );
+    return FIRST_FRAME + progress * (FRAME_COUNT - FIRST_FRAME);
   };
 
   const drawFrame = (frameNumber) => {
     const record = frameRecords.get(frameNumber);
 
-    if (
-      !enabled ||
-      !record ||
-      record.status !== 'ready' ||
-      displayedFrame === frameNumber
-    ) {
+    if (!enabled || !record || record.status !== 'ready' || displayedFrame === frameNumber) {
       return;
     }
 
     const image = record.image;
 
-    if (
-      canvas.width !== image.naturalWidth ||
-      canvas.height !== image.naturalHeight
-    ) {
+    if (canvas.width !== image.naturalWidth || canvas.height !== image.naturalHeight) {
       canvas.width = image.naturalWidth;
       canvas.height = image.naturalHeight;
     }
@@ -142,13 +116,14 @@ function initHomeHero() {
     });
 
     scene.dataset.chainDisplayedFrame = String(frameNumber);
-  }
+  };
 
   const drawClosestAvailableFrame = () => {
-    const requestedRecord = frameRecords.get(requestedFrame);
+    const targetFrame = Math.round(requestedFrame);
+    const requestedRecord = frameRecords.get(targetFrame);
 
     if (requestedRecord?.status === 'ready') {
-      drawFrame(requestedFrame);
+      drawFrame(targetFrame);
       return;
     }
 
@@ -162,15 +137,12 @@ function initHomeHero() {
       return;
     }
 
-    const direction = Math.sign(requestedFrame - displayedFrame) || 1;
+    const direction = Math.sign(targetFrame - displayedFrame) || 1;
 
     for (let offset = 1; offset <= 60; offset += 1) {
-      const candidate = requestedFrame - direction * offset;
+      const candidate = targetFrame - direction * offset;
 
-      if (
-        candidate < FIRST_FRAME ||
-        candidate > FRAME_COUNT
-      ) {
+      if (candidate < FIRST_FRAME || candidate > FRAME_COUNT) {
         continue;
       }
 
@@ -204,23 +176,16 @@ function initHomeHero() {
   };
 
   const trimCache = () => {
-    const low = Math.max(FIRST_FRAME, requestedFrame - PRELOAD_BEHIND);
-    const high = Math.min(FRAME_COUNT, requestedFrame + PRELOAD_AHEAD);
+    const base = Math.round(scrollFrame);
+    const low = Math.max(FIRST_FRAME, base - PRELOAD_BEHIND);
+    const high = Math.min(FRAME_COUNT, base + PRELOAD_AHEAD);
 
     frameRecords.forEach((record, frameNumber) => {
-      if (
-        record.status === 'ready' &&
-        frameNumber < low &&
-        frameNumber !== displayedFrame
-      ) {
+      if (record.status === 'ready' && frameNumber < low && frameNumber !== displayedFrame) {
         frameRecords.delete(frameNumber);
       }
 
-      if (
-        record.status === 'ready' &&
-        frameNumber > high &&
-        frameNumber !== displayedFrame
-      ) {
+      if (record.status === 'ready' && frameNumber > high && frameNumber !== displayedFrame) {
         frameRecords.delete(frameNumber);
       }
     });
@@ -241,21 +206,12 @@ function initHomeHero() {
     if (!success && !warningShown) {
       warningShown = true;
 
-      console.warn(
-        'Не удалось загрузить один из кадров последовательности.',
-      );
+      console.warn('Не удалось загрузить один из кадров последовательности.');
     }
 
-    if (
-      !success &&
-      record.attempts < MAX_FRAME_ATTEMPTS
-    ) {
+    if (!success && record.attempts < MAX_FRAME_ATTEMPTS) {
       window.setTimeout(() => {
-        if (
-          !enabled ||
-          frameRecords.get(frameNumber) !== record ||
-          record.status !== 'failed'
-        ) {
+        if (!enabled || frameRecords.get(frameNumber) !== record || record.status !== 'failed') {
           return;
         }
 
@@ -287,18 +243,9 @@ function initHomeHero() {
           await record.image.decode();
         }
 
-        finishLoading(
-          frameNumber,
-          record,
-          record.image.naturalWidth > 0,
-        );
+        finishLoading(frameNumber, record, record.image.naturalWidth > 0);
       } catch {
-        finishLoading(
-          frameNumber,
-          record,
-          record.image.complete &&
-          record.image.naturalWidth > 0,
-        );
+        finishLoading(frameNumber, record, record.image.complete && record.image.naturalWidth > 0);
       }
     };
 
@@ -319,28 +266,18 @@ function initHomeHero() {
       .map(([frameNumber]) => frameNumber)
       .sort(
         (firstFrame, secondFrame) =>
-          Math.abs(firstFrame - requestedFrame) -
-          Math.abs(secondFrame - requestedFrame),
+          Math.abs(firstFrame - scrollFrame) - Math.abs(secondFrame - scrollFrame),
       );
 
-    while (
-      loadingCount < MAX_PARALLEL_LOADS &&
-      queuedFrames.length > 0
-    ) {
+    while (loadingCount < MAX_PARALLEL_LOADS && queuedFrames.length > 0) {
       startLoading(queuedFrames.shift());
     }
   };
 
   const prepareFrameWindow = () => {
-    const low = Math.max(
-      FIRST_FRAME,
-      requestedFrame - PRELOAD_BEHIND,
-    );
-
-    const high = Math.min(
-      FRAME_COUNT,
-      requestedFrame + PRELOAD_AHEAD,
-    );
+    const base = Math.round(scrollFrame);
+    const low = Math.max(FIRST_FRAME, base - PRELOAD_BEHIND);
+    const high = Math.min(FRAME_COUNT, base + PRELOAD_AHEAD);
 
     for (let frameNumber = low; frameNumber <= high; frameNumber += 1) {
       ensureRecord(frameNumber);
@@ -353,58 +290,36 @@ function initHomeHero() {
 
   const updateVisualPhases = (distance) => {
     const width = Math.max(1, media.clientWidth);
-
-    /*
-     * На обычных мониторах используется поведение официальной версии:
-     * примерно 28% ширины медиа.
-     * На широких экранах движение немного увеличивается.
-     */
-    const shiftRatio = window.innerWidth > 1920 ? 0.35 : 0.28;
+    const shiftRatio = window.innerWidth > 1920 ? 0.35 : 0.36;
     const maximumShift = width * shiftRatio;
 
-    const shiftProgress = smoothStep(
-      clamp(distance / SHIFT_DISTANCE),
+    const shiftProgress = smoothStep(clamp(distance / SHIFT_DISTANCE));
+
+    const shadowProgress = smoothStep(clamp(distance / SHADOW_DISTANCE));
+
+    const coverExtendProgress = smoothStep(
+      clamp((distance - SHIFT_DISTANCE) / Math.max(1, COVER_DISTANCE - SHIFT_DISTANCE)),
     );
 
-    const shadowProgress = smoothStep(
-      clamp(distance / SHADOW_DISTANCE),
-    );
-
-    const coverProgress = smoothStep(
-      clamp(distance / COVER_DISTANCE),
-    );
+    const coverProgress = shiftProgress + coverExtendProgress * 0.5;
 
     const shift = maximumShift * shiftProgress;
 
-    scene.style.setProperty(
-      '--home-chain-shift',
-      `${shift.toFixed(2)}px`,
+    scene.style.setProperty('--home-chain-shift', `${shift.toFixed(2)}px`);
+
+    scene.style.setProperty('--home-left-shadow-opacity', shadowProgress.toFixed(4));
+
+    scene.style.setProperty('--home-right-cover-progress', Math.min(1, coverProgress).toFixed(6));
+
+    scene.style.setProperty('--home-right-cover-width', `${(50 * coverProgress).toFixed(3)}%`);
+
+    scene.dataset.chainOpeningProgress = shiftProgress.toFixed(6);
+
+    scene.dataset.chainPauseProgress = clamp((distance - SHIFT_DISTANCE) / HOLD_DISTANCE).toFixed(
+      6,
     );
 
-    scene.style.setProperty(
-      '--home-left-shadow-opacity',
-      shadowProgress.toFixed(4),
-    );
-
-    scene.style.setProperty(
-      '--home-right-cover-progress',
-      coverProgress.toFixed(6),
-    );
-
-    scene.style.setProperty(
-      '--home-right-cover-width',
-      `${(50 * coverProgress).toFixed(3)}%`,
-    );
-
-    scene.dataset.chainOpeningProgress =
-      shiftProgress.toFixed(6);
-
-    scene.dataset.chainPauseProgress = clamp(
-      (distance - SHIFT_DISTANCE) / HOLD_DISTANCE,
-    ).toFixed(6);
-
-    scene.dataset.chainCoverProgress =
-      coverProgress.toFixed(6);
+    scene.dataset.chainCoverProgress = Math.min(1, coverProgress).toFixed(6);
 
     scene.dataset.chainShift = shift.toFixed(2);
   };
@@ -418,38 +333,36 @@ function initHomeHero() {
 
     const distance = getScrollDistance();
 
-    requestedFrame = getFrameForScroll(distance);
+    scrollFrame = getFrameForScroll(distance);
 
-    scene.dataset.chainRequestedFrame = String(
-      requestedFrame,
-    );
+    const frameDelta = scrollFrame - requestedFrame;
+    const deltaMagnitude = Math.abs(frameDelta);
+
+    if (deltaMagnitude < 0.02) {
+      requestedFrame = scrollFrame;
+    } else {
+      const responsiveness = clamp(deltaMagnitude / 20, FRAME_LERP, 1);
+      requestedFrame += frameDelta * responsiveness;
+    }
+
+    scene.dataset.chainRequestedFrame = String(Math.round(scrollFrame));
 
     prepareFrameWindow();
     updateVisualPhases(distance);
     drawClosestAvailableFrame();
 
-    scene.dataset.chainFrameLag = String(
-      requestedFrame - displayedFrame,
-    );
+    scene.dataset.chainFrameLag = String(Math.round(scrollFrame) - displayedFrame);
 
-    scene.dataset.chainCacheSize = String(
-      frameRecords.size,
-    );
+    scene.dataset.chainCacheSize = String(frameRecords.size);
 
-    scene.dataset.chainLoading = String(
-      loadingCount,
-    );
+    scene.dataset.chainLoading = String(loadingCount);
   };
 
   const syncHeaderHeight = () => {
     const header = document.querySelector('[data-header]');
-    const headerHeight =
-      header?.getBoundingClientRect().height ?? 0;
+    const headerHeight = header?.getBoundingClientRect().height ?? 0;
 
-    scene.style.setProperty(
-      '--home-header-height',
-      `${headerHeight.toFixed(2)}px`,
-    );
+    scene.style.setProperty('--home-header-height', `${headerHeight.toFixed(2)}px`);
   };
 
   const measure = () => {
@@ -463,26 +376,11 @@ function initHomeHero() {
     sceneTop = sceneRect.top + window.scrollY;
 
     const sequenceRect = sequence.getBoundingClientRect();
-    const sequenceEnd =
-      sequenceRect.bottom +
-      window.scrollY -
-      sceneTop -
-      stageHeight;
+    const sequenceEnd = sequenceRect.bottom + window.scrollY - sceneTop - stageHeight;
 
-    const frameCount = FRAME_COUNT - FIRST_FRAME;
+    timelineEnd = Math.max(frameStart + 1, sequenceEnd);
 
-    const minimumTimeline =
-      frameStart + frameCount * FRAME_STEP_HINT;
-
-    timelineEnd = Math.max(
-      1,
-      sequenceEnd,
-      minimumTimeline,
-    );
-
-    scene.style.minHeight = `${Math.ceil(
-      stageHeight + timelineEnd,
-    )}px`;
+    scene.style.minHeight = `${Math.ceil(stageHeight + timelineEnd)}px`;
 
     scene.dataset.chainTimeline = JSON.stringify({
       sceneTop,
@@ -511,13 +409,9 @@ function initHomeHero() {
   const updateMode = () => {
     syncHeaderHeight();
 
-    enabled =
-      desktopQuery.matches &&
-      !reducedMotionQuery.matches;
+    enabled = desktopQuery.matches && !reducedMotionQuery.matches;
 
-    scene.dataset.chainMode = enabled
-      ? 'animated'
-      : 'static';
+    scene.dataset.chainMode = enabled ? 'animated' : 'static';
 
     if (animationId) {
       window.cancelAnimationFrame(animationId);
@@ -528,32 +422,18 @@ function initHomeHero() {
       canvas.hidden = true;
       displayedFrame = 0;
       requestedFrame = FIRST_FRAME;
+      scrollFrame = FIRST_FRAME;
 
       fallbackImages.forEach((image, index) => {
         image.hidden = false;
-        image.classList.toggle(
-          ACTIVE_CLASS,
-          index === 0,
-        );
+        image.classList.toggle(ACTIVE_CLASS, index === 0);
       });
 
       scene.style.minHeight = '';
-      scene.style.setProperty(
-        '--home-left-shadow-opacity',
-        '0',
-      );
-      scene.style.setProperty(
-        '--home-right-cover-progress',
-        '0',
-      );
-      scene.style.setProperty(
-        '--home-right-cover-width',
-        '0%',
-      );
-      scene.style.setProperty(
-        '--home-chain-shift',
-        '0px',
-      );
+      scene.style.setProperty('--home-left-shadow-opacity', '0');
+      scene.style.setProperty('--home-right-cover-progress', '0');
+      scene.style.setProperty('--home-right-cover-width', '0%');
+      scene.style.setProperty('--home-chain-shift', '0px');
 
       scene.dataset.chainOpeningProgress = '0';
       scene.dataset.chainPauseProgress = '0';
@@ -567,27 +447,18 @@ function initHomeHero() {
 
     measure();
 
-    requestedFrame = getFrameForScroll(
-      getScrollDistance(),
-    );
+    scrollFrame = getFrameForScroll(getScrollDistance());
+    requestedFrame = scrollFrame;
 
     prepareFrameWindow();
     requestTick();
   };
 
-  window.addEventListener(
-    'scroll',
-    requestTick,
-    { passive: true },
-  );
+  window.addEventListener('scroll', requestTick, { passive: true });
 
   window.addEventListener('resize', refresh);
 
-  window.addEventListener(
-    'load',
-    refresh,
-    { once: true },
-  );
+  window.addEventListener('load', refresh, { once: true });
 
   const listenMediaChange = (query, callback) => {
     if (typeof query.addEventListener === 'function') {
@@ -620,5 +491,15 @@ function initHomeHero() {
 
   updateMode();
 }
+
+window.addEventListener('load', () => {
+  const preloader = document.querySelector('.preloader');
+  if (preloader) {
+    setTimeout(() => {
+      preloader.classList.add('is-hidden');
+      document.body.classList.add('mainAnimatedClass');
+    }, 1200);
+  }
+});
 
 initHomeHero();
