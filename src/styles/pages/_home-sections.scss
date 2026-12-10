@@ -215,6 +215,17 @@
   border-bottom: 2px dashed var(--color-ui-white-20);
 }
 
+.home-partner-preview {
+  position: fixed;
+  z-index: 500;
+  width: 300px;
+  height: 220px;
+  object-fit: cover;
+  border-radius: 4px;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 40%);
+  pointer-events: none;
+}
+
 .home-section-link {
   position: relative;
   display: flex;
