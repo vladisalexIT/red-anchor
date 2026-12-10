@@ -4,6 +4,9 @@
     <meta charset='UTF-8' />
     <meta name='robots' content='noindex, nofollow' />
     <meta name='theme-color' content='#110101' />
+    <script>
+      document.documentElement.classList.add('js-ready');
+    </script>
 
     <link rel='stylesheet' href='/src/styles/main.scss' />
 
@@ -84,6 +87,7 @@
     </div>
 
     {% include "templates/components/common/question-dialog.njk" %}
+    <script type='module' src='/src/scripts/components/preloader.ts'></script>
     <script type='module' src='/src/scripts/main.ts'></script>
   </body>
 </html>

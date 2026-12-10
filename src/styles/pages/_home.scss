@@ -10,7 +10,7 @@
 
   position: relative;
   isolation: isolate;
-  background-color: #110102;
+  background-color: #110101;
 }
 
 .home-scene__stage {
@@ -211,7 +211,7 @@
   margin-top: 28px;
   padding: 0;
   color: #fff;
-  font-family: 'TT Bluescreens', 'Arial Narrow', Arial, sans-serif;
+  font-family: var(--font-family-heading);
   font-size: 36px;
   font-weight: 700;
   line-height: 36px;
@@ -661,9 +661,9 @@
   pointer-events: none;
 }
 
-.home-hero__title,
-.home-hero__caption,
-.home-hero__link {
+.js-ready .home-hero__title,
+.js-ready .home-hero__caption,
+.js-ready .home-hero__link {
   opacity: 0;
   transform: translateY(40px);
   transition:

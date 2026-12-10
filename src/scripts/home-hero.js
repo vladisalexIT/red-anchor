@@ -378,7 +378,7 @@ function initHomeHero() {
     const sequenceRect = sequence.getBoundingClientRect();
     const sequenceEnd = sequenceRect.bottom + window.scrollY - sceneTop - stageHeight;
 
-    timelineEnd = Math.max(frameStart + 1, sequenceEnd);
+    timelineEnd = Math.max(frameStart + 200, sequenceEnd);
 
     scene.style.minHeight = `${Math.ceil(stageHeight + timelineEnd)}px`;
 
@@ -491,15 +491,5 @@ function initHomeHero() {
 
   updateMode();
 }
-
-window.addEventListener('load', () => {
-  const preloader = document.querySelector('.preloader');
-  if (preloader) {
-    setTimeout(() => {
-      preloader.classList.add('is-hidden');
-      document.body.classList.add('mainAnimatedClass');
-    }, 1200);
-  }
-});
 
 initHomeHero();
