@@ -5,11 +5,10 @@ function initHomeHero() {
   const hero = scene?.querySelector('[data-home-hero]');
   const stage = scene?.querySelector('.home-scene__stage');
   const content = scene?.querySelector('.home-scene__content');
-  const sequence = scene?.querySelector('[data-home-sequence]');
   const media = scene?.querySelector('.home-hero__media');
   const fallbackImages = [...(scene?.querySelectorAll('img.home-hero__chain') ?? [])];
 
-  if (!scene || !hero || !stage || !content || !sequence || !media || fallbackImages.length === 0) {
+  if (!scene || !hero || !stage || !content || !media || fallbackImages.length === 0) {
     return;
   }
 
@@ -19,15 +18,15 @@ function initHomeHero() {
   const FRAME_COUNT = 385;
   const FIRST_FRAME = 20;
 
-  const SHIFT_DISTANCE = 1550;
-  const HOLD_DISTANCE = 620;
-  const SHADOW_DISTANCE = 1550;
+  const SHIFT_DISTANCE = 600;
+  const HOLD_DISTANCE = 0;
+  const SHADOW_DISTANCE = 1100;
   const COVER_DISTANCE = 2050;
-  const FRAME_LERP = 0.15;
+  const FRAME_STEP_PX = 22;
 
-  const PRELOAD_AHEAD = 14;
-  const PRELOAD_BEHIND = 4;
-  const MAX_PARALLEL_LOADS = 4;
+  const PRELOAD_AHEAD = 30;
+  const PRELOAD_BEHIND = 8;
+  const MAX_PARALLEL_LOADS = 6;
   const MAX_FRAME_ATTEMPTS = 2;
   const FRAME_RETRY_DELAY = 600;
   const ACTIVE_CLASS = 'home-hero__chain--active';
@@ -59,7 +58,9 @@ function initHomeHero() {
   let frameStart = SHIFT_DISTANCE + HOLD_DISTANCE;
   let displayedFrame = 0;
   let requestedFrame = FIRST_FRAME;
+  let targetFrame = FIRST_FRAME;
   let scrollFrame = FIRST_FRAME;
+  let tickId = 0;
   let warningShown = false;
 
   const getFrameUrl = (frameNumber) => `/images/home/hero/chain/${frameNumber}.webp`;
@@ -119,11 +120,11 @@ function initHomeHero() {
   };
 
   const drawClosestAvailableFrame = () => {
-    const targetFrame = Math.round(requestedFrame);
-    const requestedRecord = frameRecords.get(targetFrame);
+    const ideal = Math.round(requestedFrame);
+    const exact = frameRecords.get(ideal);
 
-    if (requestedRecord?.status === 'ready') {
-      drawFrame(targetFrame);
+    if (exact?.status === 'ready') {
+      drawFrame(ideal);
       return;
     }
 
@@ -137,21 +138,24 @@ function initHomeHero() {
       return;
     }
 
-    const direction = Math.sign(targetFrame - displayedFrame) || 1;
+    let bestFrame = null;
+    let bestDistance = Infinity;
 
-    for (let offset = 1; offset <= 60; offset += 1) {
-      const candidate = targetFrame - direction * offset;
-
-      if (candidate < FIRST_FRAME || candidate > FRAME_COUNT) {
-        continue;
-      }
-
-      const record = frameRecords.get(candidate);
-
-      if (record?.status === 'ready') {
-        drawFrame(candidate);
+    frameRecords.forEach((record, frameNumber) => {
+      if (record.status !== 'ready') {
         return;
       }
+
+      const distance = Math.abs(frameNumber - ideal);
+
+      if (distance <= 50 && distance < bestDistance) {
+        bestDistance = distance;
+        bestFrame = frameNumber;
+      }
+    });
+
+    if (bestFrame !== null) {
+      drawFrame(bestFrame);
     }
   };
 
@@ -290,37 +294,23 @@ function initHomeHero() {
 
   const updateVisualPhases = (distance) => {
     const width = Math.max(1, media.clientWidth);
-    const shiftRatio = window.innerWidth > 1920 ? 0.35 : 0.36;
+    const shiftRatio = window.innerWidth > 1920 ? 0.35 : 0.28;
     const maximumShift = width * shiftRatio;
 
     const shiftProgress = smoothStep(clamp(distance / SHIFT_DISTANCE));
-
     const shadowProgress = smoothStep(clamp(distance / SHADOW_DISTANCE));
-
-    const coverExtendProgress = smoothStep(
-      clamp((distance - SHIFT_DISTANCE) / Math.max(1, COVER_DISTANCE - SHIFT_DISTANCE)),
-    );
-
-    const coverProgress = shiftProgress + coverExtendProgress * 0.5;
+    const coverProgress = smoothStep(clamp(distance / COVER_DISTANCE));
 
     const shift = maximumShift * shiftProgress;
 
     scene.style.setProperty('--home-chain-shift', `${shift.toFixed(2)}px`);
-
     scene.style.setProperty('--home-left-shadow-opacity', shadowProgress.toFixed(4));
-
-    scene.style.setProperty('--home-right-cover-progress', Math.min(1, coverProgress).toFixed(6));
-
+    scene.style.setProperty('--home-right-cover-progress', coverProgress.toFixed(6));
     scene.style.setProperty('--home-right-cover-width', `${(50 * coverProgress).toFixed(3)}%`);
 
     scene.dataset.chainOpeningProgress = shiftProgress.toFixed(6);
-
-    scene.dataset.chainPauseProgress = clamp((distance - SHIFT_DISTANCE) / HOLD_DISTANCE).toFixed(
-      6,
-    );
-
-    scene.dataset.chainCoverProgress = Math.min(1, coverProgress).toFixed(6);
-
+    scene.dataset.chainPauseProgress = '0';
+    scene.dataset.chainCoverProgress = coverProgress.toFixed(6);
     scene.dataset.chainShift = shift.toFixed(2);
   };
 
@@ -334,28 +324,36 @@ function initHomeHero() {
     const distance = getScrollDistance();
 
     scrollFrame = getFrameForScroll(distance);
-
-    const frameDelta = scrollFrame - requestedFrame;
-    const deltaMagnitude = Math.abs(frameDelta);
-
-    if (deltaMagnitude < 0.02) {
-      requestedFrame = scrollFrame;
-    } else {
-      const responsiveness = clamp(deltaMagnitude / 20, FRAME_LERP, 1);
-      requestedFrame += frameDelta * responsiveness;
-    }
+    targetFrame = scrollFrame;
 
     scene.dataset.chainRequestedFrame = String(Math.round(scrollFrame));
 
     prepareFrameWindow();
     updateVisualPhases(distance);
-    drawClosestAvailableFrame();
 
     scene.dataset.chainFrameLag = String(Math.round(scrollFrame) - displayedFrame);
-
     scene.dataset.chainCacheSize = String(frameRecords.size);
-
     scene.dataset.chainLoading = String(loadingCount);
+  };
+
+  const tick = () => {
+    tickId = window.requestAnimationFrame(tick);
+
+    if (!enabled) {
+      return;
+    }
+
+    const diff = targetFrame - requestedFrame;
+
+    if (Math.abs(diff) > 40) {
+      requestedFrame = targetFrame;
+    } else if (Math.abs(diff) < 0.05) {
+      requestedFrame = targetFrame;
+    } else {
+      requestedFrame += diff * 0.2;
+    }
+
+    drawClosestAvailableFrame();
   };
 
   const syncHeaderHeight = () => {
@@ -371,20 +369,19 @@ function initHomeHero() {
     syncHeaderHeight();
 
     const sceneRect = scene.getBoundingClientRect();
-    const stageHeight = stage.getBoundingClientRect().height;
 
     sceneTop = sceneRect.top + window.scrollY;
 
-    const sequenceRect = sequence.getBoundingClientRect();
-    const sequenceEnd = sequenceRect.bottom + window.scrollY - sceneTop - stageHeight;
+    const frameCount = FRAME_COUNT - FIRST_FRAME;
+    const frameScrollLength = frameCount * FRAME_STEP_PX;
 
-    timelineEnd = Math.max(frameStart + 200, sequenceEnd);
+    timelineEnd = frameStart + frameScrollLength + 200;
 
-    scene.style.minHeight = `${Math.ceil(stageHeight + timelineEnd)}px`;
+    scene.style.setProperty('--home-scroll-length', `${Math.ceil(timelineEnd)}px`);
+    scene.style.minHeight = `calc(100svh + ${Math.ceil(timelineEnd)}px)`;
 
     scene.dataset.chainTimeline = JSON.stringify({
       sceneTop,
-      stageHeight,
       timelineEnd,
       shiftDistance: SHIFT_DISTANCE,
       holdDistance: HOLD_DISTANCE,
@@ -393,6 +390,7 @@ function initHomeHero() {
       coverDistance: COVER_DISTANCE,
       firstFrame: FIRST_FRAME,
       lastFrame: FRAME_COUNT,
+      frameStepPx: FRAME_STEP_PX,
     });
   };
 
@@ -419,9 +417,15 @@ function initHomeHero() {
     }
 
     if (!enabled) {
+      if (tickId) {
+        window.cancelAnimationFrame(tickId);
+        tickId = 0;
+      }
+
       canvas.hidden = true;
       displayedFrame = 0;
       requestedFrame = FIRST_FRAME;
+      targetFrame = FIRST_FRAME;
       scrollFrame = FIRST_FRAME;
 
       fallbackImages.forEach((image, index) => {
@@ -449,9 +453,14 @@ function initHomeHero() {
 
     scrollFrame = getFrameForScroll(getScrollDistance());
     requestedFrame = scrollFrame;
+    targetFrame = scrollFrame;
 
     prepareFrameWindow();
     requestTick();
+
+    if (!tickId) {
+      tick();
+    }
   };
 
   window.addEventListener('scroll', requestTick, { passive: true });

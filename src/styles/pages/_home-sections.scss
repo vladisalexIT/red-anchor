@@ -3,7 +3,13 @@
   --home-feature-size: 24px;
   --home-feature-line-height: 1;
 
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
   color: var(--color-white);
+  background-color: transparent;
 }
 
 .home-about,
