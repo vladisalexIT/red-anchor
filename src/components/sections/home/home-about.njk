@@ -1,9 +1,11 @@
 <section id='about' class='home-about' aria-labelledby='home-about-title'>
   <div class='container home-about__container'>
     <h2 id='home-about-title' class='home-about__title'>
-      <span class='home-about__number'>2000</span>
+      <span class='home-about__number' data-home-reveal-item>2000</span>
 
-      <span class='home-about__title-text'>видов продукции в&nbsp;ассортименте</span>
+      <span class='home-about__title-text' data-home-reveal-item>
+        видов продукции в&nbsp;ассортименте
+      </span>
     </h2>
 
     <div class='home-about__content'>
@@ -12,19 +14,18 @@
         href='https://www.redanchor.ru/upload/uf/aa9/rzjx3c3ki2o5jmpq0tlcndr3fi1prof2/red_anchor_2025.mp4'
         target='_blank'
         rel='noopener'
-        aria-label='Открыть видео о заводе в новой вкладке'
+        aria-haspopup='dialog'
+        aria-controls='home-video-dialog'
+        aria-label='Смотреть видео о заводе'
+        data-video-open
+        data-home-reveal-item
       >
-        <picture class='home-about__picture'>
+        <picture class='home-about__picture' data-parallax='60' data-parallax-mobile='40'>
           <source media='(min-width: 1920px)' srcset='/images/home/about/preview-1920.webp' />
-
           <source media='(min-width: 1600px)' srcset='/images/home/about/preview-1600.webp' />
-
           <source media='(min-width: 1366px)' srcset='/images/home/about/preview-1366.webp' />
-
           <source media='(min-width: 1024px)' srcset='/images/home/about/preview-1024.webp' />
-
           <source media='(min-width: 600px)' srcset='/images/home/about/preview-600.webp' />
-
           <img
             class='home-about__image'
             src='/images/home/about/preview-mobile.webp'
@@ -37,9 +38,28 @@
         <span class='home-about__play' aria-hidden='true'></span>
       </a>
 
-      <p class='home-about__description'>
-        «Завод Красный Якорь» располагает собственной производственной базой, оснащённой автоматическими линиями.
+      <p class='home-about__description' data-home-reveal-item>
+        «Красный якорь» располагает производственной базой, которая оснащена европейскими автоматическими цепеделательными линиями.
       </p>
     </div>
   </div>
+
+  <dialog
+    id='home-video-dialog'
+    class='video-dialog'
+    aria-label='Видео о заводе «Красный якорь»'
+    data-video-dialog
+  >
+    <button class='video-dialog__close' type='button' aria-label='Закрыть видео' data-video-close>
+      <span aria-hidden='true'>×</span>
+    </button>
+
+    <video
+      class='video-dialog__video'
+      controls
+      playsinline
+      preload='none'
+      data-video-src='https://www.redanchor.ru/upload/uf/aa9/rzjx3c3ki2o5jmpq0tlcndr3fi1prof2/red_anchor_2025.mp4'
+    ></video>
+  </dialog>
 </section>

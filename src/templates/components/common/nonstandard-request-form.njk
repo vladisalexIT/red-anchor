@@ -1,13 +1,14 @@
 {% macro nonstandardRequestForm(
     id = "nonstandard-request",
-    title = "Заявка на нестандартную продукцию"
+    title = "Заявка на нестандартную продукцию",
+    headingLevel = 2
   )
 %}
   <section id='{{ id }}' class='request-form' aria-labelledby='{{ id }}-title'>
     <header class='request-form__header'>
       <p class='request-form__eyebrow'>Индивидуальный заказ</p>
 
-      <h2 id='{{ id }}-title' class='request-form__title'>{{ title }}</h2>
+      <h{{ headingLevel }} id='{{ id }}-title' class='request-form__title'>{{ title }}</h{{ headingLevel }}>
 
       <p class='request-form__description'>
         Опишите задачу и требования к продукции. Специалисты завода уточнят возможность изготовления и свяжутся с вами.

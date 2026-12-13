@@ -1,43 +1,43 @@
 {% set catalogItems =[
     {
       "title": "Якорные цепи и комплектующие",
-      "href": "/catalog/?category=yakornye-tsepi-i-komplektuyushchie",
+      "href": "/catalog/?category=anchor-chains",
       "image": "ship-main"
     },
     {
       "title": "Цепи и комплектующие для горно-шахтного оборудования",
-      "href": "/catalog/?category=tsepi-i-komplektuyushchie-dlya-gorno-shakhtnogo-oborudovaniya",
+      "href": "/catalog/?category=mining",
       "image": "gsho-main"
     },
     {
       "title": "Грузоподъёмные цепи",
-      "href": "/catalog/?category=gruzopodyemnye-tsepi",
+      "href": "/catalog/?category=lifting",
       "image": "gruz-main"
     },
     {
       "title": "Цепи общего назначения",
-      "href": "/catalog/?category=tsepi-obshchego-naznacheniya",
+      "href": "/catalog/?category=general-purpose",
       "image": "other-main"
     },
     {
       "title": "Цепи и комплектующие для цементной промышленности",
-      "href": "/catalog/?category=tsepi-i-komplektuyushchie-dlya-tsementnoy-promyshlennosti",
+      "href": "/catalog/?category=cement",
       "image": "cement-main"
     },
     {
       "title": "Элеваторные цепи и комплектующие",
-      "href": "/catalog/?category=elevatornye-tsepi-i-komplektuyushchie",
+      "href": "/catalog/?category=elevator",
       "image": "main_elev"
     },
     {
       "title": "Лифтовые цепи",
-      "href": "/catalog/?category=liftovye-tsepi",
+      "href": "/catalog/?category=lift",
       "image": "main_lift"
     }
   ]
 %}
 
-<section id='home-catalog' class='home-catalog' aria-labelledby='home-catalog-title'>
+<section id='catalog' class='home-catalog' aria-labelledby='home-catalog-title'>
   <div class='container home-catalog__container'>
     <h2 id='home-catalog-title' class='home-catalog__title'>Широкий ассортимент</h2>
 
@@ -48,7 +48,11 @@
             <span class='home-catalog__name'>{{ item.title }}</span>
 
             <span class='home-catalog__visual'>
-              <picture class='home-catalog__picture' data-home-catalog-picture>
+              <picture
+                class='home-catalog__picture'
+                data-parallax='180'
+                data-parallax-mobile='80'
+              >
                 <source
                   media='(min-width: 1920px)'
                   srcset='/images/home/catalog/{{ item.image }}-1920.webp'

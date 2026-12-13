@@ -23,7 +23,8 @@
 
   <body class="{{ page.bodyClass | default('') }}">
 
-    <div class='preloader' aria-hidden='true'>
+    {% if isHome %}
+    <div class='preloader' aria-hidden='true' data-preloader>
       <svg
         class='preloader__icon'
         width='24'
@@ -33,18 +34,18 @@
         xmlns='http://www.w3.org/2000/svg'
       >
         <linearGradient id='theGradientRedNew' x1='0%' y1='0%' x2='0%' y2='100%'>
-          <stop offset='100%' stop-color='rgba(255, 255, 255, 0.15)' />
-          <stop offset='100%' stop-color='#DD2B1C' />
+          <stop offset='100%' stop-color='rgba(255, 255, 255, 0.15)' data-preloader-stop />
+          <stop offset='100%' stop-color='#DD2B1C' data-preloader-stop />
         </linearGradient>
         <linearGradient id='theGradientWhiteNew' x1='0%' y1='0%' x2='0%' y2='100%'>
-          <stop offset='100%' stop-color='rgba(255, 255, 255, 0.15)' />
-          <stop offset='100%' stop-color='#fff' />
+          <stop offset='100%' stop-color='rgba(255, 255, 255, 0.15)' data-preloader-stop />
+          <stop offset='100%' stop-color='#fff' data-preloader-stop />
         </linearGradient>
         <linearGradient id='theGradientWhiteTopNew' x1='0%' y1='0%' x2='0%' y2='100%'>
-          <stop offset='100%' stop-color='rgba(255, 255, 255, 0.15)' />
-          <stop offset='100%' stop-color='#fff' />
+          <stop offset='100%' stop-color='rgba(255, 255, 255, 0.15)' data-preloader-stop />
+          <stop offset='100%' stop-color='#fff' data-preloader-stop />
         </linearGradient>
-        <g clip-path='url(#clip0_2606_134870)'>
+        <g>
           <path
             fill-rule='evenodd'
             clip-rule='evenodd'
@@ -72,6 +73,7 @@
         </g>
       </svg>
     </div>
+    {% endif %}
 
     <a class='skip-link' href='#main-content'>Перейти к содержимому</a>
 

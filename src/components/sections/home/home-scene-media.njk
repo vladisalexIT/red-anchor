@@ -1,39 +1,44 @@
 <div class='home-hero__media'>
   <div class='home-hero__production'>
-    <img
-      class='home-hero__production-image'
-      src='/images/home/hero/hero-production.webp'
-      alt='Производство цепей'
-      loading='eager'
-    />
+    <picture class='home-hero__picture'>
+      <source media='(min-width: 1024px)' srcset='/images/home/hero/hero-production.webp' />
+      <img
+        class='home-hero__production-image'
+        src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+        alt=''
+        decoding='async'
+        data-preload
+      />
+    </picture>
   </div>
 
   <div class='home-hero__ship'>
-    <img
-      class='home-hero__ship-image'
-      src='/images/home/hero/hero-ship.webp'
-      alt='Корабль Арктика'
-      loading='eager'
-    />
+    <picture class='home-hero__picture'>
+      <source media='(min-width: 1024px)' srcset='/images/home/hero/hero-ship.webp' />
+      <img
+        class='home-hero__ship-image'
+        src='/images/home/hero/hero-ship.webp'
+        alt=''
+        decoding='async'
+        data-preload
+      />
+    </picture>
   </div>
 
-  <div class='home-hero__scene-shadow'></div>
-  <div class='home-hero__scene-cover'></div>
+  <div class='home-hero__scene-shadow' aria-hidden='true'></div>
+  <div class='home-hero__scene-cover' aria-hidden='true'></div>
 
-  <img
-    class='home-hero__chain'
-    src='/images/home/hero/chain/20.webp'
-    alt=''
-    aria-hidden='true'
-    loading='eager'
-  />
+  <div class='home-hero__chain-frame' data-home-chain-frame>
+    <picture class='home-hero__chain-fallback' data-home-chain-fallback>
+      <source media='(min-width: 1024px)' srcset='/images/home/hero/chain/20.webp' />
+      <img src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' alt='' decoding='async' data-preload />
+    </picture>
+  </div>
 
   <div class='home-hero__mobile-shadow'></div>
 
-  <img
-    class='home-hero__mobile-anchor'
-    src='/images/home/hero/hero-mobile-anchor.png'
-    alt=''
-    aria-hidden='true'
-  />
+  <picture class='home-hero__mobile-anchor' data-parallax='0' data-parallax-mobile='80'>
+    <source media='(min-width: 1024px)' srcset='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' />
+    <img src='/src/assets/images/home/hero/hero-mobile-anchor.png' alt='' data-preload />
+  </picture>
 </div>
