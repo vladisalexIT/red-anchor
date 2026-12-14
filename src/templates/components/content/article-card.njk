@@ -52,10 +52,7 @@
         {% endif %}
       </div>
 
-      <h
-        {{ headingLevel }}
-        class='article-card__title'
-      >
+      <h{{ headingLevel }} class='article-card__title'>
         {% if article.href %}
           <a class='article-card__title-link' href='{{ article.href }}'>
             {{ article.title }}
@@ -63,7 +60,7 @@
         {% else %}
           {{ article.title }}
         {% endif %}
-      </h>
+      </h{{ headingLevel }}>
 
       {% if article.description %}
         <p class='article-card__description'>

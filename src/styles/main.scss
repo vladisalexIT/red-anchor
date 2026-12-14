@@ -34,6 +34,7 @@
 @use 'components/header';
 @use 'components/footer';
 @use 'components/callback-dialog';
+@use 'components/video-dialog';
 @use 'pages/home';
 @use 'pages/home-sections';
 @use 'pages/home-bottom';
@@ -44,5 +45,4 @@
 @use 'pages/product';
 @use 'utilities/helpers';
 @use 'pages/production-parity';
-
 @use 'components/production-hardening';

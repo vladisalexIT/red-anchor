@@ -9,7 +9,9 @@
 
 {% block content %}
   <div class='home-scene' data-home-scene>
-    {% include "components/sections/home/home-scene-media.njk" %}
+    <div class='home-scene__stage'>
+      {% include "components/sections/home/home-scene-media.njk" %}
+    </div>
 
     <div class='home-scene__content'>
       {% include "components/sections/home/home-hero.njk" %}

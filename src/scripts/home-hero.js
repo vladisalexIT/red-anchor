@@ -1,485 +1,399 @@
-import { getOpeningState } from './lib/hero-timeline.js';
+import {
+  clamp,
+  smoothStep,
+  getFrameWidth,
+  getMaximumShift,
+  getOpeningState,
+  getSequenceFrame,
+} from './lib/hero-timeline.js';
+
+const INTRO_FIRST_FRAME = 1;
+const SCROLL_FIRST_FRAME = 20;
+const LAST_FRAME = 385;
+const SHIFT_DISTANCE = 2100;
+const SHADOW_DISTANCE = 1100;
+const COVER_DISTANCE = 3050;
+const INTRO_DURATION = 2000;
+const PRELOADER_MAX_WAIT = 10000;
+const MAX_PARALLEL_LOADS = 6;
+const PRELOAD_AHEAD = 40;
+const PRELOAD_BEHIND = 12;
+const CACHE_LIMIT = 140;
+
+const frameUrl = (frame) => `/images/home/hero/chain/${frame}.webp`;
+
+const waitForImage = (image) =>
+  new Promise((resolve) => {
+    if (image.complete) {
+      resolve();
+      return;
+    }
+
+    image.addEventListener('load', () => resolve(), { once: true });
+    image.addEventListener('error', () => resolve(), { once: true });
+  });
 
 function initHomeHero() {
   const scene = document.querySelector('[data-home-scene]');
   const hero = scene?.querySelector('[data-home-hero]');
-  const stage = scene?.querySelector('.home-scene__stage');
-  const content = scene?.querySelector('.home-scene__content');
-  const sequence = scene?.querySelector('[data-home-sequence]');
-  const media = scene?.querySelector('.home-hero__media');
-  const fallbackImages = [...(scene?.querySelectorAll('img.home-hero__chain') ?? [])];
+  const frame = scene?.querySelector('[data-home-chain-frame]');
+  const fallback = scene?.querySelector('[data-home-chain-fallback]');
+  const catalog = document.querySelector('.home-catalog');
+  const preloader = document.querySelector('[data-preloader]');
 
-  if (!scene || !hero || !stage || !content || !sequence || !media || fallbackImages.length === 0) {
+  const finishPage = () => {
+    document.body.classList.add('mainAnimatedClass');
+  };
+
+  if (!scene || !hero || !frame) {
+    preloader?.classList.add('is-hidden');
+    finishPage();
     return;
   }
 
   const desktopQuery = window.matchMedia('(min-width: 1024px)');
   const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-  const FRAME_COUNT = 385;
-  const FIRST_SCROLL_FRAME = 20;
-
-  const OPENING_SCROLL_DISTANCE = 200;
-
-  const FRAME_HOLD_DISTANCE = 260;
-
-  const PRELOAD_AHEAD = 8;
-  const PRELOAD_BEHIND = 2;
-  const KEEP_RADIUS = 8;
-  const MAX_PARALLEL_LOADS = 4;
-  const MAX_FRAME_ATTEMPTS = 2;
-  const FRAME_RETRY_DELAY = 600;
-  const ACTIVE_CLASS = 'home-hero__chain--active';
-
-  const records = new Map();
-
   const canvas = document.createElement('canvas');
-
-  canvas.className = `home-hero__chain ${ACTIVE_CLASS}`;
-  canvas.width = 1280;
-  canvas.height = 1280;
-  canvas.hidden = true;
+  canvas.className = 'home-hero__chain home-hero__chain--active';
   canvas.setAttribute('aria-hidden', 'true');
-
-  media.append(canvas);
-
+  canvas.hidden = true;
+  frame.append(canvas);
   const context = canvas.getContext('2d');
 
-  if (!context) {
-    canvas.remove();
-    return;
-  }
-
+  const records = new Map();
+  let loading = 0;
   let enabled = false;
-  let animationId = 0;
-  let loadingCount = 0;
-  let sceneTop = 0;
-  let frameScrollStep = 1;
+  let introPlaying = false;
+  let introFrame = SCROLL_FIRST_FRAME;
+  let scrollFrame = SCROLL_FIRST_FRAME;
+  let shownFrame = 0;
+  let sequenceStart = SHIFT_DISTANCE;
+  let sequenceEnd = SHIFT_DISTANCE + 1;
   let maximumShift = 0;
-  let firstPhaseDistance = 1;
-  let firstPhaseScale = 1;
-  let animationDistance = 1;
-  let renderedScroll = 0;
-  let requestedFrame = FIRST_SCROLL_FRAME;
-  let displayedFrame = 0;
-  let frameDirection = 1;
-  let loadWarningShown = false;
+  let rafId = 0;
 
-  const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
+  /* ---------- загрузка кадров ---------- */
 
-  const getFrameUrl = (frameNumber) => `/images/home/hero/chain/${frameNumber}.webp`;
+  const getRecord = (number) => {
+    if (number < INTRO_FIRST_FRAME || number > LAST_FRAME) return null;
 
-  const getTargetScroll = () => clamp(window.scrollY - sceneTop, 0, animationDistance);
+    let record = records.get(number);
 
-  function getFrameForScroll(scrollDistance) {
-    if (scrollDistance >= animationDistance) {
-      return FRAME_COUNT;
+    if (!record) {
+      record = { image: new Image(), status: 'queued', attempts: 0, waiters: [] };
+      record.image.decoding = 'async';
+      records.set(number, record);
     }
 
-    if (scrollDistance <= firstPhaseDistance) {
-      return FIRST_SCROLL_FRAME;
+    return record;
+  };
+
+  const pump = () => {
+    const base = introPlaying ? introFrame : scrollFrame;
+    const queued = [...records]
+      .filter(([, record]) => record.status === 'queued')
+      .sort(([a], [b]) => Math.abs(a - base) - Math.abs(b - base));
+
+    while (loading < MAX_PARALLEL_LOADS && queued.length) {
+      const [number, record] = queued.shift();
+
+      record.status = 'loading';
+      record.attempts += 1;
+      loading += 1;
+
+      const done = (ok) => {
+        loading -= 1;
+        record.status = ok ? 'ready' : record.attempts < 2 ? 'queued' : 'failed';
+        if (record.status !== 'queued') {
+          record.waiters.forEach((resolve) => resolve());
+          record.waiters = [];
+        }
+        schedule();
+        pump();
+      };
+
+      record.image.onload = () => {
+        const decode = record.image.decode ? record.image.decode() : Promise.resolve();
+        decode.then(
+          () => done(record.image.naturalWidth > 0),
+          () => done(record.image.naturalWidth > 0),
+        );
+      };
+      record.image.onerror = () => done(false);
+      record.image.src = frameUrl(number);
+      void number;
+    }
+  };
+
+  const requestFrames = (from, to) => {
+    for (
+      let number = Math.max(INTRO_FIRST_FRAME, from);
+      number <= Math.min(LAST_FRAME, to);
+      number += 1
+    ) {
+      getRecord(number);
+    }
+    pump();
+  };
+
+  const whenLoaded = (number) => {
+    const record = getRecord(number);
+
+    if (!record || record.status === 'ready' || record.status === 'failed') {
+      return Promise.resolve();
     }
 
-    const mainPhaseDistance = scrollDistance - firstPhaseDistance;
-    const frameOffset = Math.floor(mainPhaseDistance / frameScrollStep);
+    return new Promise((resolve) => record.waiters.push(resolve));
+  };
 
-    return clamp(FIRST_SCROLL_FRAME + frameOffset, FIRST_SCROLL_FRAME, FRAME_COUNT);
-  }
+  const trimCache = () => {
+    if (records.size <= CACHE_LIMIT) return;
 
-  function requestTick() {
-    if (!enabled || animationId) {
+    [...records.keys()]
+      .filter((number) => records.get(number).status === 'ready' && number !== shownFrame)
+      .sort((a, b) => Math.abs(b - scrollFrame) - Math.abs(a - scrollFrame))
+      .slice(0, records.size - CACHE_LIMIT)
+      .forEach((number) => records.delete(number));
+  };
+
+  /* ---------- отрисовка ---------- */
+
+  const resizeCanvas = () => {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const size = Math.max(1, Math.round(getFrameWidth(window.innerWidth) * ratio));
+    const width = size;
+    const height = size;
+
+    if (canvas.width !== width || canvas.height !== height) {
+      canvas.width = width;
+      canvas.height = height;
+      shownFrame = 0;
+    }
+  };
+
+  const draw = (number) => {
+    const record = records.get(number);
+
+    if (!enabled || !context || !record || record.status !== 'ready' || shownFrame === number)
       return;
-    }
 
-    animationId = window.requestAnimationFrame(tick);
-  }
-
-  function drawFrame(frameNumber) {
-    const record = records.get(frameNumber);
-
-    if (!enabled || record?.status !== 'ready' || displayedFrame === frameNumber) {
-      return;
-    }
-
-    const image = record.image;
-
-    if (canvas.width !== image.naturalWidth || canvas.height !== image.naturalHeight) {
-      canvas.width = image.naturalWidth;
-      canvas.height = image.naturalHeight;
-    }
+    const { image } = record;
+    const scale = Math.min(canvas.width / image.naturalWidth, canvas.height / image.naturalHeight);
+    const width = image.naturalWidth * scale;
+    const height = image.naturalHeight * scale;
 
     context.clearRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    displayedFrame = frameNumber;
-
-    canvas.hidden = false;
-
-    fallbackImages.forEach((fallbackImage) => {
-      fallbackImage.hidden = true;
-    });
-
-    scene.dataset.chainDisplayedFrame = String(frameNumber);
-  }
-
-  function drawBestAvailableFrame() {
-    if (displayedFrame === 0) {
-      const initialRecord = records.get(FIRST_SCROLL_FRAME);
-
-      if (initialRecord?.status === 'ready') {
-        drawFrame(FIRST_SCROLL_FRAME);
-      }
-
-      return;
-    }
-
-    if (requestedFrame === displayedFrame) {
-      return;
-    }
-
-    const direction = Math.sign(requestedFrame - displayedFrame);
-    const nextFrame = displayedFrame + direction;
-    const nextRecord = records.get(nextFrame);
-
-    if (nextRecord?.status === 'ready') {
-      drawFrame(nextFrame);
-      requestTick();
-    }
-  }
-
-  function trimCache() {}
-
-  function ensureRecord(frameNumber) {
-    if (records.has(frameNumber)) {
-      return;
-    }
-
-    const image = new Image();
-
-    image.decoding = 'async';
-
-    records.set(frameNumber, {
+    context.drawImage(
       image,
-      status: 'queued',
-      attempts: 0,
-    });
-  }
+      (canvas.width - width) / 2,
+      (canvas.height - height) / 2,
+      width,
+      height,
+    );
 
-  function startLoading(frameNumber) {
-    const record = records.get(frameNumber);
+    shownFrame = number;
+    canvas.hidden = false;
+    if (fallback) fallback.hidden = true;
+    scene.dataset.chainDisplayedFrame = String(number);
+  };
 
-    if (!record || record.status !== 'queued') {
+  const drawClosest = (target) => {
+    const ideal = Math.round(target);
+
+    if (records.get(ideal)?.status === 'ready') {
+      draw(ideal);
       return;
     }
 
-    record.status = 'loading';
-    record.attempts += 1;
-    loadingCount += 1;
+    let best = null;
+    let bestDistance = Infinity;
 
-    let finished = false;
+    records.forEach((record, number) => {
+      const distance = Math.abs(number - ideal);
 
-    const finish = (success) => {
-      if (finished) {
+      if (record.status === 'ready' && distance < bestDistance) {
+        best = number;
+        bestDistance = distance;
+      }
+    });
+
+    if (best !== null) draw(best);
+  };
+
+  /* ---------- скролл ---------- */
+
+  const measure = () => {
+    const viewport = window.innerWidth;
+    const frameWidth = getFrameWidth(viewport);
+
+    scene.style.setProperty('--home-frame-width', `${frameWidth}px`);
+    maximumShift = getMaximumShift(viewport, frameWidth);
+
+    const catalogTop = catalog
+      ? catalog.getBoundingClientRect().top + window.scrollY
+      : scene.offsetTop + scene.offsetHeight;
+
+    sequenceStart = SHIFT_DISTANCE;
+    sequenceEnd = Math.max(sequenceStart + 1, catalogTop - window.innerHeight);
+
+    scene.dataset.chainTimeline = JSON.stringify({
+      sequenceStart,
+      sequenceEnd,
+      pxPerFrame: +((sequenceEnd - sequenceStart) / (LAST_FRAME - SCROLL_FIRST_FRAME)).toFixed(2),
+      maximumShift,
+    });
+
+    resizeCanvas();
+  };
+
+  const render = () => {
+    rafId = 0;
+
+    if (!enabled) return;
+
+    const distance = Math.max(0, window.scrollY);
+    const opening = getOpeningState(distance, SHIFT_DISTANCE, window.innerWidth, maximumShift);
+    const shadowProgress = smoothStep(distance / SHADOW_DISTANCE);
+    const coverProgress = smoothStep(distance / COVER_DISTANCE);
+
+    scene.style.setProperty('--home-chain-shift', `${opening.shift.toFixed(2)}px`);
+    scene.style.setProperty('--home-left-shadow-opacity', shadowProgress.toFixed(4));
+    scene.style.setProperty('--home-right-cover-progress', coverProgress.toFixed(6));
+
+    scrollFrame = getSequenceFrame(
+      distance,
+      sequenceStart,
+      sequenceEnd,
+      SCROLL_FIRST_FRAME,
+      LAST_FRAME,
+    );
+
+    if (introPlaying) return;
+
+    const base = Math.round(scrollFrame);
+    requestFrames(base - PRELOAD_BEHIND, base + PRELOAD_AHEAD);
+    drawClosest(scrollFrame);
+    trimCache();
+    scene.dataset.chainRequestedFrame = String(base);
+  };
+
+  const schedule = () => {
+    if (enabled && !rafId) rafId = window.requestAnimationFrame(render);
+  };
+
+  /* ---------- вступление после лоадера ---------- */
+
+  const playIntro = () =>
+    new Promise((resolve) => {
+      if (!enabled || window.scrollY > 0) {
+        resolve();
         return;
       }
 
-      finished = true;
-      record.image.onload = null;
-      record.image.onerror = null;
-      record.status = success ? 'ready' : 'failed';
+      introPlaying = true;
+      const startTime = performance.now();
 
-      loadingCount -= 1;
+      const step = (now) => {
+        const progress = clamp((now - startTime) / INTRO_DURATION);
 
-      if (!success && !loadWarningShown) {
-        loadWarningShown = true;
+        introFrame = INTRO_FIRST_FRAME + progress * (SCROLL_FIRST_FRAME - INTRO_FIRST_FRAME);
+        drawClosest(introFrame);
 
-        console.warn(
-          'Не удалось подготовить один из кадров цепи. Проверьте запросы /images/home/hero/chain/.',
-        );
-      }
-
-      if (!success && record.attempts < MAX_FRAME_ATTEMPTS) {
-        window.setTimeout(() => {
-          if (!enabled || records.get(frameNumber) !== record || record.status !== 'failed') {
-            return;
-          }
-
-          record.status = 'queued';
-          pumpQueue();
-        }, FRAME_RETRY_DELAY);
-      }
-
-      trimCache();
-      requestTick();
-      pumpQueue();
-    };
-
-    record.image.onload = async () => {
-      try {
-        if (typeof record.image.decode === 'function') {
-          await record.image.decode();
+        if (progress < 1 && window.scrollY === 0) {
+          window.requestAnimationFrame(step);
+        } else {
+          introPlaying = false;
+          schedule();
+          resolve();
         }
+      };
 
-        finish(record.image.naturalWidth > 0);
-      } catch {
-        finish(record.image.complete && record.image.naturalWidth > 0);
-      }
-    };
-
-    record.image.onerror = () => {
-      finish(false);
-    };
-
-    record.image.src = getFrameUrl(frameNumber);
-  }
-
-  function pumpQueue() {
-    if (!enabled) {
-      return;
-    }
-
-    const loadTarget = displayedFrame || requestedFrame;
-    const queuedFrames = [...records]
-      .filter(([, record]) => record.status === 'queued')
-      .map(([frameNumber]) => frameNumber)
-      .sort((firstFrame, secondFrame) => Math.abs(firstFrame - loadTarget) - Math.abs(secondFrame - loadTarget));
-
-    while (loadingCount < MAX_PARALLEL_LOADS && queuedFrames.length > 0) {
-      startLoading(queuedFrames.shift());
-    }
-  }
-
-  function prepareFrameWindow() {
-    for (let frameNumber = FIRST_SCROLL_FRAME; frameNumber <= FRAME_COUNT; frameNumber += 1) {
-      ensureRecord(frameNumber);
-    }
-
-    pumpQueue();
-  }
-
-  function updateFirstPhase() {
-    const state = getOpeningState(
-      renderedScroll,
-      OPENING_SCROLL_DISTANCE * firstPhaseScale,
-      media.clientWidth,
-      maximumShift,
-    );
-    scene.style.setProperty('--home-chain-shift', `${state.shift.toFixed(2)}px`);
-    scene.style.setProperty('--home-left-shadow-opacity', state.progress.toFixed(4));
-    scene.style.setProperty('--home-right-cover-width', `${(50 * state.cover).toFixed(3)}%`);
-    scene.style.setProperty('--home-right-cover-progress', state.cover.toFixed(6));
-    scene.dataset.chainOpeningProgress = state.linear.toFixed(6);
-    scene.dataset.chainCoverLead = state.lead.toFixed(2);
-  }
-
-  function tick() {
-    animationId = 0;
-
-    if (!enabled) {
-      return;
-    }
-
-    renderedScroll = getTargetScroll();
-
-    const debugFrame = Number(scene.getAttribute('data-home-debug-frame'));
-
-    const hasDebugFrame =
-      scene.hasAttribute('data-home-debug-frame') &&
-      Number.isInteger(debugFrame) &&
-      debugFrame >= FIRST_SCROLL_FRAME &&
-      debugFrame <= FRAME_COUNT;
-
-    const nextFrame = hasDebugFrame ? debugFrame : getFrameForScroll(renderedScroll);
-    const frameDelta = nextFrame - requestedFrame;
-    const frameChanged = frameDelta !== 0;
-
-    if (frameChanged) {
-      frameDirection = Math.sign(frameDelta);
-    }
-
-    requestedFrame = nextFrame;
-    scene.dataset.chainRequestedFrame = String(requestedFrame);
-
-    if (frameChanged || records.size === 0) {
-      prepareFrameWindow();
-    }
-
-    updateFirstPhase();
-    drawBestAvailableFrame();
-
-    scene.dataset.chainFrameLag = String(requestedFrame - displayedFrame);
-
-    scene.dataset.chainCacheSize = String(records.size);
-
-    scene.dataset.chainLoading = String(loadingCount);
-  }
-
-  function syncHeaderHeight() {
-    const header = document.querySelector('[data-header]');
-    const headerHeight = header?.getBoundingClientRect().height ?? 0;
-
-    scene.style.setProperty('--home-header-height', `${headerHeight.toFixed(2)}px`);
-  }
-
-  function measure() {
-    scene.style.minHeight = '';
-
-    syncHeaderHeight();
-
-    const sceneRect = scene.getBoundingClientRect();
-    const stageRect = stage.getBoundingClientRect();
-
-    sceneTop = sceneRect.top + window.scrollY;
-
-    const anchorShiftRatio = window.innerWidth > 1920 ? 0.35 : 0.34;
-
-    maximumShift = media.clientWidth * anchorShiftRatio;
-
-    const sceneHeight = sceneRect.height;
-    const stageHeight = stageRect.height;
-    const sceneBottom = sceneTop + sceneHeight;
-
-    const catalog = document.querySelector('.home-catalog');
-
-    const catalogTop = catalog ? catalog.getBoundingClientRect().top + window.scrollY : sceneBottom;
-
-    const boundaryTop = Math.min(sceneBottom, catalogTop);
-
-    const animationEndScroll = Math.max(sceneTop, boundaryTop - stageHeight);
-
-    animationDistance = Math.max(1, animationEndScroll - sceneTop);
-
-    const visualPhaseDistance = OPENING_SCROLL_DISTANCE;
-
-    const frameTransitions = FRAME_COUNT - FIRST_SCROLL_FRAME;
-
-    const firstPhaseBudget = visualPhaseDistance + FRAME_HOLD_DISTANCE;
-
-    firstPhaseScale = 1;
-    firstPhaseDistance = firstPhaseBudget;
-    frameScrollStep = Math.max(8, Math.min(14, (window.innerWidth / 1920) * 11));
-
-    const requiredAnimationDistance = firstPhaseDistance + frameTransitions * frameScrollStep;
-
-    animationDistance = Math.max(animationDistance, requiredAnimationDistance);
-    scene.style.minHeight = `${Math.ceil(stageHeight + animationDistance)}px`;
-
-    scene.dataset.chainTimeline = JSON.stringify({
-      sceneTop,
-      sceneHeight,
-      stageHeight,
-      sceneBottom,
-      catalogTop,
-      animationDistance,
-      animationEndScroll,
-      firstPhaseScale,
-      anchorEnd: OPENING_SCROLL_DISTANCE * firstPhaseScale,
-      shadowEnd: OPENING_SCROLL_DISTANCE * firstPhaseScale,
-      coverEnd: OPENING_SCROLL_DISTANCE * firstPhaseScale,
-      openingEffectsEnd: visualPhaseDistance * firstPhaseScale,
-      holdDistance: FRAME_HOLD_DISTANCE * firstPhaseScale,
-      framesStart: firstPhaseDistance,
-      framesEnd: animationDistance,
-      frameScrollStep,
-      firstFrame: FIRST_SCROLL_FRAME,
-      lastFrame: FRAME_COUNT,
-      maximumShift,
-      openingScrollDistance: OPENING_SCROLL_DISTANCE,
-      coverRule: 'chain-center-plus-continuous-cubic-lead',
-      endRule: 'boundary-top-at-stage-bottom',
+      window.requestAnimationFrame(step);
     });
-  }
 
-  function refresh() {
-    if (!enabled) {
-      syncHeaderHeight();
-      return;
-    }
+  /* ---------- лоадер ---------- */
 
-    measure();
-    requestTick();
-  }
+  const runPreloader = async () => {
+    const images = [...scene.querySelectorAll('img[data-preload]')];
+    const introFrames = enabled
+      ? Array.from({ length: SCROLL_FIRST_FRAME }, (_, index) => index + 1)
+      : [];
+    const total = images.length + introFrames.length || 1;
+    let loaded = 0;
 
-  function updateMode() {
-    syncHeaderHeight();
+    const stops = preloader ? [...document.querySelectorAll('[data-preloader-stop]')] : [];
+    const progress = () => {
+      loaded += 1;
+      const offset = `${((1 - loaded / total) * 100).toFixed(1)}%`;
+      stops.forEach((stop) => stop.setAttribute('offset', offset));
+    };
 
+    if (enabled) requestFrames(INTRO_FIRST_FRAME, SCROLL_FIRST_FRAME);
+
+    const tasks = [
+      ...images.map((image) => waitForImage(image).then(progress)),
+      ...introFrames.map((number) => whenLoaded(number).then(progress)),
+    ];
+
+    await Promise.race([
+      Promise.all(tasks),
+      new Promise((resolve) => window.setTimeout(resolve, PRELOADER_MAX_WAIT)),
+    ]);
+
+    if (enabled && window.scrollY === 0) drawClosest(INTRO_FIRST_FRAME);
+    preloader?.classList.add('is-hidden');
+
+    await playIntro();
+    finishPage();
+  };
+
+  /* ---------- режимы ---------- */
+
+  const updateMode = () => {
     enabled = desktopQuery.matches && !reducedMotionQuery.matches;
     scene.dataset.chainMode = enabled ? 'animated' : 'static';
 
-    if (animationId) {
-      window.cancelAnimationFrame(animationId);
-      animationId = 0;
-    }
-
     if (!enabled) {
       canvas.hidden = true;
-      displayedFrame = 0;
-
-      fallbackImages.forEach((image, index) => {
-        image.hidden = false;
-        image.classList.toggle(ACTIVE_CLASS, index === 0);
-      });
-
-      scene.style.minHeight = '';
-      scene.style.setProperty('--home-left-shadow-opacity', '0');
-      scene.style.setProperty('--home-shadow-edge', '0px');
-      scene.style.setProperty('--home-right-cover-width', '0%');
-      scene.style.setProperty('--home-right-cover-progress', '0');
+      if (fallback) fallback.hidden = false;
+      shownFrame = 0;
       scene.style.setProperty('--home-chain-shift', '0px');
-      scene.dataset.chainOpeningProgress = '0';
-      scene.dataset.chainCoverLead = '0';
-
-      records.forEach((record, frameNumber) => {
-        if (record.status !== 'loading') {
-          records.delete(frameNumber);
-        }
-      });
-
+      scene.style.setProperty('--home-left-shadow-opacity', '0');
+      scene.style.setProperty('--home-right-cover-progress', '0');
       return;
     }
 
     measure();
+    schedule();
+  };
 
-    renderedScroll = getTargetScroll();
+  const refresh = () => {
+    if (!enabled) return;
+    measure();
+    schedule();
+  };
 
-    requestedFrame = getFrameForScroll(renderedScroll);
-
-    prepareFrameWindow();
-    requestTick();
-  }
-
-  window.addEventListener('scroll', requestTick, {
-    passive: true,
-  });
-
+  window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', refresh);
-
-  window.addEventListener('load', refresh, {
-    once: true,
-  });
-
+  window.addEventListener('load', refresh, { once: true });
   desktopQuery.addEventListener('change', updateMode);
   reducedMotionQuery.addEventListener('change', updateMode);
 
   if ('ResizeObserver' in window) {
-    const resizeObserver = new ResizeObserver(refresh);
-
-    resizeObserver.observe(content);
-    resizeObserver.observe(hero);
-    resizeObserver.observe(stage);
-
-    const header = document.querySelector('[data-header]');
-
-    if (header) {
-      resizeObserver.observe(header);
-    }
+    const observer = new ResizeObserver(refresh);
+    observer.observe(scene);
+    observer.observe(frame);
   }
 
-  if (document.fonts) {
-    document.fonts.ready.then(refresh);
-  }
+  document.fonts?.ready.then(refresh);
 
   updateMode();
+  void runPreloader();
 }
 
-initHomeHero();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initHomeHero, { once: true });
+} else {
+  initHomeHero();
+}

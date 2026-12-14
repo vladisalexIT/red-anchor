@@ -1,59 +1,44 @@
-<div class='home-scene__stage' aria-hidden='true'>
-  <div class='home-hero__media'>
-    <picture class='home-hero__ship' data-home-hero-ship>
-      <source
-        media='(max-width: 1023px)'
-        srcset='/src/assets/images/home/hero/hero-ship-mobile.webp'
-        sizes='100vw'
-      />
-
-      <img
-        class='home-hero__ship-image'
-        src='/src/assets/images/home/hero/hero-ship.webp'
-        width='1920'
-        height='2160'
-        alt=''
-        sizes='50vw'
-        loading='eager'
-        fetchpriority='high'
-        decoding='async'
-      />
-    </picture>
-
-    <div class='home-hero__production'>
+<div class='home-hero__media'>
+  <div class='home-hero__production'>
+    <picture class='home-hero__picture'>
+      <source media='(min-width: 1024px)' srcset='/images/home/hero/hero-production.webp' />
       <img
         class='home-hero__production-image'
-        src='/src/assets/images/home/hero/hero-production.webp'
-        width='1920'
-        height='2160'
+        src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
         alt=''
         decoding='async'
+        data-preload
       />
-    </div>
-
-    <div class='home-hero__scene-shadow'></div>
-    <div class='home-hero__scene-cover'></div>
-
-    <img
-      class='home-hero__chain home-hero__chain--active'
-      src='/images/home/hero/chain/20.webp'
-      width='1280'
-      height='1280'
-      alt=''
-      fetchpriority='high'
-      decoding='async'
-    />
-
-    <img
-      class='home-hero__mobile-anchor'
-      src='/src/assets/images/home/hero/hero-mobile-anchor.png'
-      width='640'
-      height='1853'
-      alt=''
-      decoding='async'
-    />
-
-    <div class='home-hero__mobile-shadow'></div>
+    </picture>
   </div>
+
+  <div class='home-hero__ship'>
+    <picture class='home-hero__picture'>
+      <source media='(min-width: 1024px)' srcset='/images/home/hero/hero-ship.webp' />
+      <img
+        class='home-hero__ship-image'
+        src='/images/home/hero/hero-ship.webp'
+        alt=''
+        decoding='async'
+        data-preload
+      />
+    </picture>
+  </div>
+
+  <div class='home-hero__scene-shadow' aria-hidden='true'></div>
+  <div class='home-hero__scene-cover' aria-hidden='true'></div>
+
+  <div class='home-hero__chain-frame' data-home-chain-frame>
+    <picture class='home-hero__chain-fallback' data-home-chain-fallback>
+      <source media='(min-width: 1024px)' srcset='/images/home/hero/chain/20.webp' />
+      <img src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' alt='' decoding='async' data-preload />
+    </picture>
+  </div>
+
+  <div class='home-hero__mobile-shadow'></div>
+
+  <picture class='home-hero__mobile-anchor' data-parallax='0' data-parallax-mobile='80'>
+    <source media='(min-width: 1024px)' srcset='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7' />
+    <img src='/src/assets/images/home/hero/hero-mobile-anchor.png' alt='' data-preload />
+  </picture>
 </div>
-===== END FILE: src/components/sections/home/home-scene-media.njk =====
