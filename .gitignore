@@ -29,3 +29,7 @@ Thumbs.db
 src/styles/**/+.css
 
 src/styles/**/*.css
+
+# Generated Vituum import files
+src/styles/**/+.css
+src/scripts/**/+.js
