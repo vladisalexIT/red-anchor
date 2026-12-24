@@ -1,15 +1,19 @@
 {% from "components/sections/home/home-section-link.njk" import homeSectionLink %}
 
 <section id='production' class='home-technologies' aria-labelledby='home-technologies-title'>
+  <picture class='home-scene__still home-scene__still--tech' aria-hidden='true'>
+    <source media='(min-width: 1024px)' srcset='/images/home/hero/chain/108.webp' />
+    <img src='/images/home/scene/mobile-tech.webp' loading='lazy' decoding='async' alt='' />
+  </picture>
   <div class='container home-technologies__container'>
     <div class='home-technologies__content'>
-      <h2 id='home-technologies-title' class='home-technologies__title'>Передовые технологии</h2>
+      <h2 id='home-technologies-title' class='home-technologies__title'>Передовые<br />технологии</h2>
 
       <ul class='home-technologies__list'>
         <li class='home-technologies__item' data-reveal-order='2'>
           <img
             class='home-technologies__icon'
-            data-parallax='48' src='/images/home/icons/equipment.svg'
+            src='/images/home/icons/equipment.svg'
             width='80'
             height='80'
             alt=''
@@ -27,7 +31,7 @@
         <li class='home-technologies__item' data-reveal-order='1'>
           <img
             class='home-technologies__icon'
-            data-parallax='48' src='/images/home/icons/patents.svg'
+            src='/images/home/icons/patents.svg'
             width='80'
             height='80'
             alt=''
@@ -45,7 +49,7 @@
         <li class='home-technologies__item' data-reveal-order='4'>
           <img
             class='home-technologies__icon'
-            data-parallax='48' src='/images/home/icons/forge.svg'
+            src='/images/home/icons/forge.svg'
             width='80'
             height='80'
             alt=''
@@ -54,8 +58,7 @@
           />
 
           <p class='home-technologies__item-title'>
-            С 2022 года работает
-            <br />
+            С 2022 года<br />работает<br />
             новая кузница
           </p>
         </li>
@@ -63,7 +66,7 @@
         <li class='home-technologies__item' data-reveal-order='3'>
           <img
             class='home-technologies__icon'
-            data-parallax='48' src='/images/home/icons/scanner.svg'
+            src='/images/home/icons/scanner.svg'
             width='80'
             height='80'
             alt=''
@@ -74,7 +77,7 @@
           <p class='home-technologies__item-title'>
             3D-сканер
             <br />
-            для проектирования и&nbsp;контроля качества
+            для проектирования<br />и&nbsp;контроля качества
           </p>
         </li>
       </ul>

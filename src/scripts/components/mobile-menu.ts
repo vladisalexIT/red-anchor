@@ -20,6 +20,8 @@ export function initMobileMenu(): void {
   );
 
   const desktopMedia = window.matchMedia('(min-width: 1024px)');
+  const mobileContent = document.querySelector<HTMLElement>('.site__main');
+  const footer = document.querySelector<HTMLElement>('.site-footer');
 
   const setOpen = (open: boolean, restoreFocus = false): void => {
     menu.hidden = !open;
@@ -31,6 +33,8 @@ export function initMobileMenu(): void {
     header.classList.toggle('is-menu-open', open);
 
     document.body.classList.toggle('is-scroll-locked', open);
+    if (mobileContent) mobileContent.inert = open;
+    if (footer) footer.inert = open;
 
     if (!open) {
       closeDetails(Array.from(menu.querySelectorAll<HTMLDetailsElement>('details[open]')));
@@ -98,10 +102,15 @@ export function initMobileMenu(): void {
       return;
     }
 
+    const opened = detailsElements.find(
+      (detail) => detail.open && detail.contains(document.activeElement),
+    );
     closeDetails(detailsElements);
 
     if (toggle.getAttribute('aria-expanded') === 'true') {
       setOpen(false, true);
+    } else {
+      opened?.querySelector('summary')?.focus();
     }
   });
 

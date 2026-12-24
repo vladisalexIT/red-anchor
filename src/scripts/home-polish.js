@@ -64,6 +64,15 @@ function initReveal() {
     observer.observe(target);
   });
 
+  document.addEventListener('focusin', (event) => {
+    if (!(event.target instanceof Element)) return;
+    const item = event.target.closest('[data-home-reveal]');
+    if (item) {
+      item.classList.add('is-visible');
+      observer.unobserve(item);
+    }
+  });
+
   motion.addEventListener('change', () => {
     if (!motion.matches) return;
     observer.disconnect();
@@ -114,24 +123,24 @@ function initParallax() {
   render();
 }
 
-/* Размытие половин первого экрана под курсором (ТЗ 2.4). */
 function initHeroFocus() {
   const hero = document.querySelector('[data-home-hero]');
+  const scene = hero?.closest('[data-home-scene]');
 
-  if (!hero) return;
+  if (!hero || !scene) return;
 
   hero.addEventListener('pointermove', (event) => {
     if (!finePointer.matches || motion.matches || !desktop.matches || window.scrollY > 40) {
-      hero.removeAttribute('data-home-focus');
+      scene.removeAttribute('data-home-focus');
       return;
     }
 
     const rect = hero.getBoundingClientRect();
-    hero.dataset.homeFocus = event.clientX - rect.left < rect.width / 2 ? 'left' : 'right';
+    scene.dataset.homeFocus = event.clientX - rect.left < rect.width / 2 ? 'left' : 'right';
   });
 
-  hero.addEventListener('pointerleave', () => hero.removeAttribute('data-home-focus'));
-  window.addEventListener('scroll', () => hero.removeAttribute('data-home-focus'), {
+  hero.addEventListener('pointerleave', () => scene.removeAttribute('data-home-focus'));
+  window.addEventListener('scroll', () => scene.removeAttribute('data-home-focus'), {
     passive: true,
   });
 }
@@ -149,7 +158,6 @@ function initPartnerPreview() {
   let x = 0;
   let y = 0;
   let raf = 0;
-  let active = false;
 
   const loop = () => {
     x += (targetX - x) * 0.18;
@@ -157,14 +165,20 @@ function initPartnerPreview() {
     preview.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
 
     raf =
-      active || Math.abs(targetX - x) > 0.5 || Math.abs(targetY - y) > 0.5
+      Math.abs(targetX - x) > 0.5 || Math.abs(targetY - y) > 0.5
         ? window.requestAnimationFrame(loop)
         : 0;
   };
 
   const place = (event) => {
     const rect = section.getBoundingClientRect();
-    targetX = event.clientX - rect.left - preview.offsetWidth / 2;
+    targetX = Math.max(
+      0,
+      Math.min(
+        rect.width - preview.offsetWidth,
+        event.clientX - rect.left - preview.offsetWidth / 2,
+      ),
+    );
     targetY = event.clientY - rect.top - preview.offsetHeight / 2;
   };
 
@@ -183,15 +197,17 @@ function initPartnerPreview() {
         y = targetY;
       }
 
-      active = true;
       preview.classList.add('is-visible');
       if (!raf) raf = window.requestAnimationFrame(loop);
     });
 
-    item.addEventListener('pointermove', place);
+    item.addEventListener('pointermove', (event) => {
+      if (!preview.classList.contains('is-visible')) return;
+      place(event);
+      if (!raf) raf = window.requestAnimationFrame(loop);
+    });
 
     item.addEventListener('pointerleave', () => {
-      active = false;
       preview.classList.remove('is-visible');
     });
   });
@@ -208,6 +224,7 @@ function initVideoDialog() {
 
   document.querySelectorAll('[data-video-open]').forEach((link) => {
     link.addEventListener('click', (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || dialog.open) return;
       event.preventDefault();
       trigger = link;
 
@@ -227,7 +244,8 @@ function initVideoDialog() {
 
   dialog.addEventListener('close', () => {
     video.pause();
-    video.currentTime = 0;
+    video.removeAttribute('src');
+    video.load();
     if (!document.querySelector('dialog[open]')) document.body.classList.remove('has-dialog-open');
     trigger?.focus();
   });
@@ -238,7 +256,6 @@ function initHomePolish() {
 
   initReveal();
   initParallax();
-  initHeroFocus();
   initPartnerPreview();
   initVideoDialog();
 }

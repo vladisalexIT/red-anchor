@@ -1,8 +1,12 @@
 {% from "components/sections/home/home-section-link.njk" import homeSectionLink %}
 
 <section id='quality' class='home-quality' aria-labelledby='home-quality-title'>
+  <picture class='home-scene__still home-scene__still--quality' aria-hidden='true'>
+    <source media='(min-width: 1024px)' srcset='/images/home/hero/chain/266.webp' />
+    <img src='/images/home/scene/mobile-quality.webp' loading='lazy' decoding='async' alt='' />
+  </picture>
   <div class='container home-quality__container'>
-    <h2 id='home-quality-title' class='home-quality__title' data-parallax='-60' data-parallax-mobile='-30'>Проверки на&nbsp;всех уровнях</h2>
+    <h2 id='home-quality-title' class='home-quality__title'>Проверки<br />на&nbsp;всех<br />уровнях</h2>
 
     <div class='home-quality__content'>
       <ul class='home-quality__list'>

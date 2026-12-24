@@ -1,6 +1,19 @@
 {% from "templates/components/common/navigation.njk" import navigation %}
 {% from "templates/components/common/callback-dialog.njk" import callbackDialog %}
 
+{% if isHome %}
+<footer class='site-footer site-footer--home'>
+  <div class='container site-footer__compact'>
+    <p>© АО «Завод Красный Якорь» 2022</p>
+    <a class='site-footer__privacy' href='/privacy/'>Политика конфиденциальности</a>
+    <address>Россия, г. Нижний Новгород, Московское шоссе, д. 120</address>
+    <div class='site-footer__compact-contacts'>
+      <a href='mailto:sales@redanchor.ru'>sales@redanchor.ru</a>
+      <a href='tel:+78312115511'>+7 831 211-55-11</a>
+    </div>
+  </div>
+</footer>
+{% else %}
 <footer class='site-footer'>
   <div class='container site-footer__main'>
     <div class='site-footer__brand'>
@@ -47,5 +60,7 @@
     <a href='/privacy/'>Политика конфиденциальности</a>
   </div>
 </footer>
+
+{% endif %}
 
 {{ callbackDialog() }}

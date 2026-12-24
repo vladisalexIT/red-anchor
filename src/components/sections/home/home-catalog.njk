@@ -15,24 +15,19 @@
       "image": "gruz-main"
     },
     {
-      "title": "Цепи общего назначения",
-      "href": "/catalog/?category=general-purpose",
-      "image": "other-main"
-    },
-    {
       "title": "Цепи и комплектующие для цементной промышленности",
       "href": "/catalog/?category=cement",
       "image": "cement-main"
     },
     {
-      "title": "Элеваторные цепи и комплектующие",
-      "href": "/catalog/?category=elevator",
-      "image": "main_elev"
+      "title": "Цепи общего назначения",
+      "href": "/catalog/?category=general-purpose",
+      "image": "other-main"
     },
     {
-      "title": "Лифтовые цепи",
-      "href": "/catalog/?category=lift",
-      "image": "main_lift"
+      "title": "Несерийная продукция",
+      "href": "/request/#nonstandard-request",
+      "image": "nonstandard"
     }
   ]
 %}
@@ -48,11 +43,10 @@
             <span class='home-catalog__name'>{{ item.title }}</span>
 
             <span class='home-catalog__visual'>
-              <picture
-                class='home-catalog__picture'
-                data-parallax='180'
-                data-parallax-mobile='80'
-              >
+              <picture class='home-catalog__picture' data-parallax='32' data-parallax-mobile='12'>
+                {% if item.image == 'nonstandard' %}
+                  <img class='home-catalog__image' src='/images/home/catalog/nonstandard.webp' alt='' loading='lazy' decoding='async' />
+                {% else %}
                 <source
                   media='(min-width: 1920px)'
                   srcset='/images/home/catalog/{{ item.image }}-1920.webp'
@@ -76,6 +70,7 @@
                   loading='lazy'
                   decoding='async'
                 />
+                {% endif %}
               </picture>
             </span>
           </a>

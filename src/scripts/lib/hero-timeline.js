@@ -9,12 +9,21 @@ export const smoothStep = (value) => {
 /** Ширина фрейма секвенции по ТЗ: 768px на 1024–1599, 960px от 1600. */
 export const getFrameWidth = (viewportWidth) => (viewportWidth >= 1600 ? 960 : 768);
 
-/**
- * Максимальный сдвиг фрейма вправо: правый край фрейма встаёт к правому краю
- * окна, а на экранах шире 1920 — к правому краю макетной области.
- */
-export const getMaximumShift = (viewportWidth, frameWidth = getFrameWidth(viewportWidth)) =>
-  Math.max(0, Math.min(viewportWidth / 2, 960) - frameWidth / 2);
+/** Width of the transparent margin is accounted for separately from the artwork. */
+export const getMaximumShift = (viewportWidth, frameWidth = getFrameWidth(viewportWidth)) => {
+  const layoutWidth = Math.min(viewportWidth, 1920);
+  return Math.max(0, (layoutWidth - frameWidth) / 2 + frameWidth * 0.1);
+};
+
+export function follow(current, target, elapsed, speed, response) {
+  const gap = target - current;
+  if (elapsed <= 0 || !gap) return current;
+  const limit = speed * elapsed;
+  if (Math.abs(gap) <= Math.min(0.35, limit)) return target;
+  return (
+    current + Math.sign(gap) * Math.min(limit, Math.abs(gap) * (1 - Math.exp(-response * elapsed)))
+  );
+}
 
 export function getOpeningState(distance, duration, width, maximumShift) {
   const linear = clamp(distance / Math.max(1, duration));

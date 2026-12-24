@@ -52,11 +52,25 @@ export function initFormValidation(): void {
         }
         field.addEventListener('blur', () => {
           field.setAttribute('aria-invalid', String(!field.validity.valid));
-          if (!field.validity.valid) field.reportValidity();
           update();
         });
       });
-      form.addEventListener('input', update);
+      form.addEventListener('input', (event) => {
+        const field = event?.target;
+        if (!field) {
+          update();
+          return;
+        }
+        if (
+          (field instanceof HTMLInputElement ||
+            field instanceof HTMLTextAreaElement ||
+            field instanceof HTMLSelectElement) &&
+          field.hasAttribute('aria-invalid')
+        ) {
+          field.setAttribute('aria-invalid', String(!field.validity.valid));
+        }
+        update();
+      });
       form.addEventListener('change', update);
       form.addEventListener('reset', () => queueMicrotask(update));
       new MutationObserver(update).observe(form, {

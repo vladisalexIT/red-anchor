@@ -22,6 +22,7 @@ const initCallbackDialog = (dialog: HTMLDialogElement): void => {
   }
 
   let lastTrigger: HTMLElement | null = null;
+  let revision = 0;
 
   const clearStatus = (): void => {
     status.textContent = '';
@@ -69,6 +70,7 @@ const initCallbackDialog = (dialog: HTMLDialogElement): void => {
   const handleSubmit = async (event: SubmitEvent): Promise<void> => {
     event.preventDefault();
 
+    if (form.hasAttribute('aria-busy')) return;
     validatePhone();
 
     if (!form.checkValidity()) {
@@ -79,6 +81,7 @@ const initCallbackDialog = (dialog: HTMLDialogElement): void => {
       return;
     }
 
+    const submission = ++revision;
     const defaultButtonText = submitButton.textContent ?? 'Заказать звонок';
 
     submitButton.disabled = true;
@@ -93,6 +96,7 @@ const initCallbackDialog = (dialog: HTMLDialogElement): void => {
       formData.set('sourcePage', window.location.href);
 
       const result = await submitCallbackRequest(formData);
+      if (revision !== submission || !dialog.open) return;
 
       form.reset();
       phone.setCustomValidity('');
@@ -115,14 +119,17 @@ const initCallbackDialog = (dialog: HTMLDialogElement): void => {
         }),
       );
     } catch (error) {
+      if (revision !== submission || !dialog.open) return;
       setStatus(
         error instanceof Error ? error.message : 'Не удалось отправить заявку. Попробуйте ещё раз.',
         'error',
       );
     } finally {
-      submitButton.disabled = false;
-      submitButton.textContent = defaultButtonText;
-      form.removeAttribute('aria-busy');
+      if (revision === submission && dialog.open) {
+        submitButton.disabled = false;
+        submitButton.textContent = defaultButtonText;
+        form.removeAttribute('aria-busy');
+      }
     }
   };
 
@@ -190,9 +197,11 @@ const initCallbackDialog = (dialog: HTMLDialogElement): void => {
   });
 
   dialog.addEventListener('close', () => {
-    document.body.classList.remove('has-dialog-open');
+    revision += 1;
+    if (!document.querySelector('dialog[open]')) document.body.classList.remove('has-dialog-open');
     resetDialog();
-    lastTrigger?.focus();
+    if (lastTrigger?.getClientRects().length) lastTrigger.focus();
+    else document.querySelector<HTMLElement>('[data-menu-toggle]')?.focus();
     lastTrigger = null;
   });
 
